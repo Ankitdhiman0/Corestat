@@ -1,0 +1,19 @@
+.
+├── audio.service.js
+├── battery.service.js
+├── cpu.service.js
+├── disk.service.js
+├── display.service.js
+├── gpu.service.js
+├── hardware.service.js
+├── memory.service.js
+├── monitoring.service.js
+├── network.service.js
+├── os.service.js
+├── process.service.js
+├── sensor.service.js
+├── structure.txt
+├── system.service.js
+└── usb.service.js
+
+1 directory, 16 files

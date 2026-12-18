@@ -1,0 +1,61 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+dist-electron/
+build/
+out/
+release/
+
+# Electron packaging
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.exe
+*.msi
+*.dmg
+*.zip
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor and IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+.temp/
+
+# Test and coverage output
+coverage/
+
+# Vite
+.vite/
+
+# Debug
+*.pid
+*.seed
