@@ -1,17 +1,23 @@
 {
   "name": "corestat",
   "version": "1.0.0",
-  "description": "",
+  "description": "Corestat - Cross-platform system information and resource monitoring application",
   "main": "electron/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "vite build",
-    "start": "electron ."
+    "start": "electron .",
+    "dist:linux": "npm run build && electron-builder --linux deb",
+    "dist:windows": "npm run build && electron-builder --win nsis"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "corestat",
+    "system-monitor",
+    "system-information",
+    "electron"
+  ],
+  "author": "Ankit Dhiman",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@icons-pack/react-simple-icons": "^13.16.0",
@@ -29,8 +35,44 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4",
     "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "com.corestat.app",
+    "productName": "Corestat",
+    "directories": {
+      "output": "release",
+      "buildResources": "electron/assets"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "category": "System",
+      "icon": "electron/assets/icons/linux",
+      "artifactName": "corestat-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "electron/assets/icons/icon.ico",
+      "artifactName": "corestat-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
