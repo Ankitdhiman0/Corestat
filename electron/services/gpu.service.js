@@ -11,9 +11,7 @@ const IS_WINDOWS = process.platform === "win32";
 
 let drmRoot = "/sys/class/drm";
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const num = (value) => {
   if (value == null || value === "") return null;
@@ -50,9 +48,7 @@ const isIntegrated = (gpu) =>
   /onboard|integrated/i.test(gpu.bus || "") ||
   (/intel/i.test(gpu.vendor || "") && !/\barc\b/i.test(gpu.model || ""));
 
-// --------------------------------------------------
 // Linux: sysfs readers (no root needed)
-// --------------------------------------------------
 
 // Maps a PCI address from systeminformation ("00:02.0") to /sys/class/drm/cardN
 function findDrmCard(busAddress, root = drmRoot) {
@@ -185,9 +181,7 @@ function readLinuxGpuStats(busAddress) {
   };
 }
 
-// --------------------------------------------------
 // Windows: GPU engine counters (same source as Task Manager)
-// --------------------------------------------------
 
 // Server-side filter on 3D engine rows: the unfiltered query returns hundreds
 // of instances and can take several seconds. Counter names look like:
@@ -281,9 +275,7 @@ function stopGPUSampler() {
 const freshWindowsUsage = () =>
   Date.now() - win.at < 30000 ? win.usage : new Map();
 
-// --------------------------------------------------
 // Cached data sources
-// --------------------------------------------------
 
 // si.graphics() is expensive (it spawns several processes; slow on Windows),
 // so static data is cached. If a driver provides live numbers (NVIDIA via
@@ -332,9 +324,7 @@ async function getCpuTemperature() {
   return cpuTemp.value;
 }
 
-// --------------------------------------------------
 // Mapping
-// --------------------------------------------------
 
 async function buildController(gpu, index, ctx) {
   const name = gpu.model?.trim() || null;
@@ -472,9 +462,7 @@ function mapDisplay(display, index) {
   };
 }
 
-// --------------------------------------------------
 // Public API
-// --------------------------------------------------
 
 async function getGPUInfo() {
   try {

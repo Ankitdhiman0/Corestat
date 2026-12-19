@@ -12,11 +12,9 @@ const PROC_ASOUND_PATH = "/proc/asound";
 const IS_LINUX = process.platform === "linux";
 const IS_WINDOWS = process.platform === "win32";
 
-// --------------------------------------------------
 // OPTIONAL LIGHTWEIGHT VENDOR LOOKUP (FALLBACK ONLY)
 // Used only when udev/hwdb or Windows driver leaves
 // manufacturer blank or prints raw hex IDs (e.g. "0cf3").
-// --------------------------------------------------
 
 const KNOWN_USB_VENDORS = {
   "046d": "Logitech",
@@ -50,9 +48,7 @@ const KNOWN_USB_VENDORS = {
   8087: "Intel Corp.",
 };
 
-// --------------------------------------------------
 // GENERIC HELPERS
-// --------------------------------------------------
 
 async function readFile(filePath) {
   try {
@@ -189,9 +185,7 @@ function parseSpeed(raw) {
   return str;
 }
 
-// --------------------------------------------------
 // NORMALIZED DEVICE FORMAT
-// --------------------------------------------------
 
 function normalizeConnection(connection, channel = "", extra = {}) {
   const value = `${connection || ""} ${channel || ""}`.toLowerCase();
@@ -283,9 +277,7 @@ function createDevice({
   };
 }
 
-// --------------------------------------------------
 // USB & PNP CLASSIFICATION
-// --------------------------------------------------
 
 const USB_CLASSES = {
   "01": ["Audio", "Audio"],
@@ -489,9 +481,7 @@ function classifyConnection({
   };
 }
 
-// --------------------------------------------------
 // LINUX: UDEV + SYSFS USB
-// --------------------------------------------------
 
 function parseUdev(output = "") {
   const properties = {};
@@ -677,11 +667,9 @@ async function getLinuxUSBDevices() {
   return { devices, systemDevices };
 }
 
-// --------------------------------------------------
 // LINUX: AUDIO JACK / EARPHONE / PORT DETECTION
 // Supports PipeWire-Pulse, PulseAudio (new & old),
 // `pactl list cards`, and ALSA `amixer` fallback.
-// --------------------------------------------------
 
 function parseAvailabilityFromParen(parenText = "") {
   const text = String(parenText).toLowerCase();
@@ -1204,11 +1192,9 @@ async function getLinuxAudioPorts() {
   return devices;
 }
 
-// --------------------------------------------------
 // WINDOWS: UNIFIED FAST POWERSHELL COLLECTOR
 // Reads active MMDevices audio endpoints + PnP devices
 // in a single PowerShell call.
-// --------------------------------------------------
 
 const WINDOWS_COLLECTOR_SCRIPT = `
 $ErrorActionPreference = 'SilentlyContinue'
@@ -1609,9 +1595,7 @@ async function getWindowsSnapshot() {
   }
 }
 
-// --------------------------------------------------
 // GENERIC USB FALLBACK
-// --------------------------------------------------
 
 async function getGenericUSBDevices() {
   const list = await safeCall(si.usb, []);
@@ -1670,9 +1654,7 @@ async function getGenericUSBDevices() {
   return { devices, systemDevices };
 }
 
-// --------------------------------------------------
 // CROSS-PLATFORM HARDWARE COLLECTORS
-// --------------------------------------------------
 
 function addHardwareItems({
   items,
@@ -2052,9 +2034,7 @@ async function getThunderboltDevices() {
   });
 }
 
-// --------------------------------------------------
 // CROSS-SOURCE DEDUPLICATION & CHANGE DIFFING
-// --------------------------------------------------
 
 function getMergeKey(device) {
   if (!device) return null;
@@ -2198,9 +2178,7 @@ function diffDevices(previousDevices = [], nextDevices = []) {
   };
 }
 
-// --------------------------------------------------
 // MAIN DEVICE SERVICE
-// --------------------------------------------------
 
 async function getUSBInfo() {
   const platform = os.platform();
@@ -2390,9 +2368,7 @@ async function getUSBInfo() {
   }
 }
 
-// --------------------------------------------------
 // REAL-TIME HOTPLUG WATCHER (LINUX + WINDOWS)
-// --------------------------------------------------
 
 const watcherState = {
   active: false,

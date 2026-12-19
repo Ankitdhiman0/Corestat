@@ -13,9 +13,7 @@ const PROC_PATH = "/proc";
 const DEFAULT_CLK_TCK = 100;
 const DEFAULT_PAGE_SIZE = 4096;
 
-// --------------------------------------------------
 // INTERNAL CACHES & CPU DELTA STATE
-// --------------------------------------------------
 
 let cachedPageSize = DEFAULT_PAGE_SIZE;
 let cachedBootTimeSec = null;
@@ -25,9 +23,7 @@ let cachedUsersAt = 0;
 // Stores previous Linux /proc snapshot for live CPU% deltas
 let prevLinuxSample = null; // { totalTicks, procs: Map<pid, { procTicks }> }
 
-// --------------------------------------------------
 // HELPERS
-// --------------------------------------------------
 
 function round(value, decimals = 2) {
   const num = Number(value);
@@ -167,9 +163,7 @@ function summarizeStates(processes) {
   };
 }
 
-// --------------------------------------------------
 // LINUX: /etc/passwd UID -> USERNAME CACHE
-// --------------------------------------------------
 
 async function getLinuxUserMap() {
   const now = Date.now();
@@ -199,9 +193,7 @@ async function getLinuxUserMap() {
   return map;
 }
 
-// --------------------------------------------------
 // LINUX: /proc COLLECTOR
-// --------------------------------------------------
 
 function parseProcStatCpuLine(statContent = "") {
   const firstLine = String(statContent).split(/\r?\n/)[0] || "";
@@ -427,9 +419,7 @@ async function getLinuxProcesses() {
   };
 }
 
-// --------------------------------------------------
 // WINDOWS: FAST BATCHED POWERSHELL CIM COLLECTOR
-// --------------------------------------------------
 
 const WINDOWS_PROCESS_SCRIPT = `
 $ErrorActionPreference = 'SilentlyContinue'
@@ -572,9 +562,7 @@ async function getWindowsProcesses() {
   return parseWindowsProcesses(stdout, cpuCores);
 }
 
-// --------------------------------------------------
 // FALLBACK: SYSTEMINFORMATION (v5 + v4 SAFE)
-// --------------------------------------------------
 
 function normalizeSystemInformationResult(result, platform = os.platform()) {
   const cpuCores = Math.max(1, os.cpus().length || 1);
@@ -675,9 +663,7 @@ async function getFallbackProcesses() {
   return normalizeSystemInformationResult(result);
 }
 
-// --------------------------------------------------
 // PUBLIC API
-// --------------------------------------------------
 
 async function getProcesses() {
   if (IS_LINUX) {

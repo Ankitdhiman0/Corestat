@@ -12,9 +12,7 @@ const EXEC_OPTIONS = {
   windowsHide: true,
 };
 
-// --------------------------------------------------
 // Helper Functions
-// --------------------------------------------------
 
 function round(value, decimals = 2) {
   if (value == null || !Number.isFinite(Number(value))) {
@@ -113,9 +111,7 @@ function normalizeConnector(name) {
     .replace(/^displayport-/, "dp-");
 }
 
-// --------------------------------------------------
 // EDID Information
-// --------------------------------------------------
 
 function parseEDID(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 128) {
@@ -307,9 +303,7 @@ function parseEDID(buffer) {
   };
 }
 
-// --------------------------------------------------
 // Linux Display Information
-// --------------------------------------------------
 
 function getLinuxBacklight() {
   try {
@@ -503,9 +497,7 @@ async function getLinuxXrandr() {
   return displays;
 }
 
-// --------------------------------------------------
 // Windows Display Information
-// --------------------------------------------------
 
 async function getWindowsDisplays() {
   const script = `
@@ -624,9 +616,7 @@ $gpu = @(
   }
 }
 
-// --------------------------------------------------
 // Main Display Service
-// --------------------------------------------------
 
 async function getDisplayInfo() {
   try {
@@ -1053,9 +1043,7 @@ async function getDisplayInfo() {
   }
 }
 
-// --------------------------------------------------
 // Export
-// --------------------------------------------------
 
 module.exports = {
   getDisplayInfo,

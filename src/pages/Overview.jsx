@@ -22,18 +22,14 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-// --------------------------------------------------
 // Config
-// --------------------------------------------------
 
 // The UI (cards, tables AND graph) refreshes at most once per interval,
 // no matter how often the backend emits updates.
 const UI_UPDATE_INTERVAL_MS = 1000;
 const MAX_HISTORY_POINTS = 3600;
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const formatBytes = (bytes) => {
   if (bytes == null || !Number.isFinite(Number(bytes))) return "--";
@@ -108,9 +104,7 @@ const mergeHistory = (base, newer) => {
     .slice(-MAX_HISTORY_POINTS);
 };
 
-// --------------------------------------------------
 // Reusable Metric Card
-// --------------------------------------------------
 
 function MetricCard({
   title,
@@ -175,9 +169,7 @@ function MetricCard({
   );
 }
 
-// --------------------------------------------------
 // Chart Tooltip
-// --------------------------------------------------
 
 function PerformanceTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -205,9 +197,7 @@ function PerformanceTooltip({ active, payload, label }) {
   );
 }
 
-// --------------------------------------------------
 // Overview
-// --------------------------------------------------
 
 function Overview() {
   const [snapshot, setSnapshot] = useState(null);

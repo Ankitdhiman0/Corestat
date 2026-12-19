@@ -22,9 +22,7 @@ import {
 } from "lucide-react";
 import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const show = (value, fallback = "--") =>
   value !== null && value !== undefined && value !== "" ? value : fallback;
@@ -80,9 +78,7 @@ const TEXT = {
   orange: "text-orange",
 };
 
-// --------------------------------------------------
 // Reusable Components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -218,9 +214,7 @@ function InfoItem({ label, value, icon: Icon, color = "lime" }) {
   );
 }
 
-// --------------------------------------------------
 // Device Card
-// --------------------------------------------------
 
 function DeviceCard({ device, isDefault = false }) {
   const isInput = device.type === "INPUT";
@@ -304,9 +298,7 @@ function DeviceCard({ device, isDefault = false }) {
   );
 }
 
-// --------------------------------------------------
 // Audio Controller Card
-// --------------------------------------------------
 
 function ControllerCard({ controller }) {
   return (
@@ -367,18 +359,14 @@ function ControllerCard({ controller }) {
   );
 }
 
-// --------------------------------------------------
 // Main Audio Component
-// --------------------------------------------------
 
 function Audio() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // ------------------------------------------------
   // Fetch Audio Information
-  // ------------------------------------------------
 
   const fetchAudio = useCallback(async (initial = false) => {
     try {
@@ -417,9 +405,7 @@ function Audio() {
     return () => clearInterval(interval);
   }, [fetchAudio]);
 
-  // ------------------------------------------------
   // Data
-  // ------------------------------------------------
 
   const summary = data?.summary || {};
   const defaults = data?.defaultDevices || {};
@@ -444,17 +430,13 @@ function Audio() {
     (controller) => controller.status === "online",
   ).length;
 
-  // ------------------------------------------------
   // Loading State
-  // ------------------------------------------------
 
   if (loading && !data) {
     return <MainWireframe />;
   }
 
-  // ------------------------------------------------
   // Error State
-  // ------------------------------------------------
 
   if (error && !data) {
     return (

@@ -6,9 +6,7 @@ const execFileAsync = promisify(execFile);
 
 const toGB = (bytes) => Number((bytes / 1024 ** 3).toFixed(2));
 
-// --------------------------------------------------
 // RAM hardware layout
-// --------------------------------------------------
 
 // systeminformation reads RAM modules with `dmidecode`, which needs root.
 // Without it, memLayout() returns ONE fake module (size = total RAM, every
@@ -110,9 +108,7 @@ let layoutPromise = null;
 
 const getMemoryLayout = () => (layoutPromise ??= readMemoryLayout());
 
-// --------------------------------------------------
 // Memory info
-// --------------------------------------------------
 
 async function getMemoryInfo() {
   const [memory, layout] = await Promise.all([si.mem(), getMemoryLayout()]);

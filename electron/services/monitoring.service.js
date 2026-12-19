@@ -22,9 +22,7 @@ class MonitoringService extends EventEmitter {
     this.storage = [];
   }
 
-  // --------------------------------------------------
   // INITIALIZE
-  // --------------------------------------------------
 
   async initialize() {
     const [
@@ -106,9 +104,7 @@ class MonitoringService extends EventEmitter {
     };
   }
 
-  // --------------------------------------------------
   // COLLECT SYSTEM INFORMATION
-  // --------------------------------------------------
 
   async collect() {
     // Prevent two collections from running together.
@@ -355,9 +351,7 @@ class MonitoringService extends EventEmitter {
     }
   }
 
-  // --------------------------------------------------
   // START MONITORING
-  // --------------------------------------------------
 
   async start(intervalMs = 1000) {
     this.stop();
@@ -389,9 +383,7 @@ class MonitoringService extends EventEmitter {
     };
   }
 
-  // --------------------------------------------------
   // STOP MONITORING
-  // --------------------------------------------------
 
   stop() {
     if (this.interval) {
@@ -402,17 +394,13 @@ class MonitoringService extends EventEmitter {
     return { running: false };
   }
 
-  // --------------------------------------------------
   // GET LATEST SNAPSHOT
-  // --------------------------------------------------
 
   getSnapshot() {
     return this.snapshot;
   }
 
-  // --------------------------------------------------
   // GET PERFORMANCE HISTORY
-  // --------------------------------------------------
 
   getHistory(range = "1m") {
     const ranges = {
@@ -432,9 +420,7 @@ class MonitoringService extends EventEmitter {
     return this.history.filter((item) => item.timestamp >= cutoff);
   }
 
-  // --------------------------------------------------
   // HARDWARE AND PROCESS INFORMATION
-  // --------------------------------------------------
 
   getHardwareSummary() {
     return this.hardware;
@@ -444,18 +430,14 @@ class MonitoringService extends EventEmitter {
     return this.snapshot?.processes || [];
   }
 
-  // --------------------------------------------------
   // CLEAR HISTORY
-  // --------------------------------------------------
 
   clearHistory() {
     this.history = [];
     return true;
   }
 
-  // --------------------------------------------------
   // MONITORING STATUS
-  // --------------------------------------------------
 
   getStatus() {
     return {

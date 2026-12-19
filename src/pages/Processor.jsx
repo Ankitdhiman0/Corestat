@@ -25,9 +25,7 @@ import {
 } from "recharts";
 import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Constants & Helpers
-// --------------------------------------------------
 
 const RANGES = [
   { label: "1m", seconds: 60 },
@@ -297,9 +295,7 @@ function ProcessorTooltip({ active, payload, label }) {
   );
 }
 
-// --------------------------------------------------
 // Main Processor Component
-// --------------------------------------------------
 
 function Processor() {
   const [cpu, setCpu] = useState(null);
