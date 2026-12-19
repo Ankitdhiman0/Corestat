@@ -155,28 +155,6 @@ npm install
 npm run dev
 ```
 
-### Build the Frontend
-
-```bash
-npm run build
-```
-
-### Package the Desktop Application
-
-Build for Linux:
-
-```bash
-npm run dist:linux
-```
-
-Build for Windows:
-
-```bash
-npm run dist:windows
-```
-
-Packaged application files are generated in the `release/` directory.
-
 ---
 
 ## Project Structure
