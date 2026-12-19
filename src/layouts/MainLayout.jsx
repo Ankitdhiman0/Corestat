@@ -6,6 +6,7 @@ import Header from "../components/global/Header";
 
 import MainWireframe from "../components/wireframes/MainWireframe";
 import SideBarWireframe from "../components/wireframes/SideBarWireframe";
+import SmoothScroll from "../components/global/SmoothScroll";
 
 function MainLayout() {
   const [loading, setLoading] = useState(true);
@@ -59,7 +60,9 @@ function MainLayout() {
         <Header />
 
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-none">
-          <Outlet />
+          <SmoothScroll>
+            <Outlet />
+          </SmoothScroll>
         </div>
       </main>
     </div>

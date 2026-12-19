@@ -4,6 +4,10 @@ const path = require("path");
 
 let mainWindow = null;
 
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.corestat.app");
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -13,6 +17,9 @@ function createWindow() {
 
     title: "Corestat",
     backgroundColor: "#0c0c0d",
+
+    // Corestat application icon
+    icon: path.join(__dirname, "assets/icons/icon.png"),
 
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

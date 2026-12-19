@@ -211,7 +211,7 @@ function Support() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/2.5 px-3 py-2">
+            <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-panel px-3 py-2">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-40" />
                 <span className="relative h-2 w-2 rounded-full bg-lime" />
@@ -247,7 +247,7 @@ function Support() {
                   className={`group flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all duration-200 ${
                     active
                       ? "border-lime-400/30 bg-lime-400/[0.07]"
-                      : "border-white/[0.07] bg-white/2 hover:border-white/[0.14] hover:bg-white/4"
+                      : "border-white/[0.07] bg-panel"
                   }`}
                 >
                   <div
@@ -286,7 +286,7 @@ function Support() {
         {/* Contact and Support Resources */}
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.45fr_0.85fr]">
           {/* Contact Form */}
-          <section className="rounded-xl border border-white/[0.07] bg-white/2 p-5 sm:p-6">
+          <section className="rounded-xl border border-white/[0.07] bg-panel p-5 sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -458,7 +458,7 @@ function Support() {
           {/* Support Information */}
           <div className="space-y-4">
             {/* Reporting Guidelines */}
-            <section className="rounded-xl border border-white/[0.07] bg-white/2 p-5">
+            <section className="rounded-xl border border-white/[0.07] bg-panel p-5">
               <div className="mb-4 flex items-center gap-2">
                 <FileText size={16} className="text-lime" />
 
@@ -493,7 +493,7 @@ function Support() {
             </section>
 
             {/* Troubleshooting */}
-            <section className="rounded-xl border border-white/[0.07] bg-white/2 p-5">
+            <section className="rounded-xl border border-white/[0.07] bg-panel p-5">
               <div className="mb-4 flex items-center gap-2">
                 <ShieldCheck size={16} className="text-lime" />
 
@@ -570,7 +570,7 @@ function Support() {
                   setActiveFaq(0);
                 }}
                 placeholder="Search questions..."
-                className="h-9 w-full rounded-lg border border-white/[0.07] bg-white/2 pl-9 pr-3 text-[10px] text-gray-300 outline-none placeholder:text-gray-600 focus:border-lime-400/30"
+                className="h-9 w-full rounded-lg border border-white/[0.07] bg-panel pl-9 pr-3 text-[10px] text-gray-300 outline-none placeholder:text-gray-600 focus:border-lime-400/30"
               />
             </div>
           </div>
@@ -583,7 +583,7 @@ function Support() {
                 <div
                   key={faq.question}
                   className={`rounded-lg border transition-colors ${
-                    isOpen ? "border-white/12 bg-white/2.5" : "border-white/6"
+                    isOpen ? "border-white/12 bg-panel" : "border-white/6"
                   }`}
                 >
                   <button

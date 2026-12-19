@@ -1,0 +1,132 @@
+ <svg
+        ref={svgRef}
+        width={size}
+        height={size}
+        viewBox="0 0 100 100"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        style={{ overflow: "visible" }}
+      >
+        <defs>
+          <filter id="corestatGlow">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Outer frame */}
+        <rect
+          x="9"
+          y="9"
+          width="82"
+          height="82"
+          rx="23"
+          stroke="#C8FF3D"
+          strokeWidth="2"
+          strokeOpacity=".2"
+        />
+
+        {/* Rotating orbital ring */}
+        <g className="orbit">
+          <circle
+            cx="50"
+            cy="50"
+            r="34"
+            stroke="#C8FF3D"
+            strokeWidth="1.5"
+            strokeDasharray="4 8"
+            opacity=".5"
+          />
+
+          <circle
+            cx="50"
+            cy="16"
+            r="3.5"
+            fill="#C8FF3D"
+            filter="url(#corestatGlow)"
+          />
+
+          <circle cx="50" cy="16" r="6" stroke="#C8FF3D" strokeOpacity=".3" />
+        </g>
+
+        {/* CPU architecture */}
+        <g stroke="#C8FF3D" strokeWidth="2.5" strokeLinecap="round">
+          <path d="M37 29V22 M50 29V22 M63 29V22" />
+          <path d="M37 71V78 M50 71V78 M63 71V78" />
+          <path d="M29 37H22 M29 50H22 M29 63H22" />
+          <path d="M71 37H78 M71 50H78 M71 63H78" />
+        </g>
+
+        {/* CPU chip */}
+        <rect
+          x="30"
+          y="30"
+          width="40"
+          height="40"
+          rx="10"
+          stroke="#C8FF3D"
+          strokeWidth="2.5"
+          fill="#C8FF3D"
+          fillOpacity=".06"
+        />
+
+        {/* Inner processing core */}
+        <g className="core">
+          <rect
+            x="39"
+            y="39"
+            width="22"
+            height="22"
+            rx="6"
+            fill="#C8FF3D"
+            fillOpacity=".15"
+            stroke="#C8FF3D"
+            strokeWidth="1.5"
+          />
+
+          <path
+            d="M41 51H45L48 45L52 57L55 51H59"
+            stroke="#C8FF3D"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        {/* Animated data pulse */}
+        <path
+          className="pulse"
+          d="M41 51H45L48 45L52 57L55 51H59"
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeDasharray="100"
+          strokeDashoffset="100"
+        />
+
+        {/* Activity nodes */}
+        <g className="node" fill="#C8FF3D">
+          <circle cx="16" cy="50" r="2" />
+        </g>
+        <g className="node" fill="#C8FF3D">
+          <circle cx="84" cy="50" r="2" />
+        </g>
+        <g className="node" fill="#C8FF3D">
+          <circle cx="50" cy="84" r="2" />
+        </g>
+
+        {/* Glow */}
+        <circle
+          className="glow"
+          cx="50"
+          cy="50"
+          r="12"
+          fill="#C8FF3D"
+          opacity=".08"
+          filter="url(#corestatGlow)"
+          style={{ transformOrigin: "center" }}
+        />
+      </svg>
