@@ -12,19 +12,53 @@ Monitor your system, explore hardware specifications, inspect running processes,
 
 ## Downloads
 
-Get the latest version of Corestat from GitHub Releases.
+Get the latest version of Corestat for your desktop.
 
-| Platform         | Package | Download                                                                         |
-| ---------------- | ------- | -------------------------------------------------------------------------------- |
-| Linux (64-bit)   | `.deb`  | [Download for Linux](https://github.com/Ankitdhiman0/corestat/releases/latest)   |
-| Windows (64-bit) | `.exe`  | [Download for Windows](https://github.com/Ankitdhiman0/corestat/releases/latest) |
+### Latest Release — v1.0.0
 
-**Installation**
+| Platform         | Package         | Download                                                                                               |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------ |
+| Linux (64-bit)   | `.deb` · 108 MB | [Download](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.0.0/corestat-1.0.0-amd64.deb) |
+| Windows (64-bit) | `.exe` · 128 MB | [Download](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.0.0/corestat-1.0.0-setup.exe) |
 
-- **Linux:** Download the `.deb` package and install it using your package manager or run `sudo apt install ./corestat-1.0.0-amd64.deb`.
-- **Windows:** Download and run the `.exe` installer, then follow the installation wizard.
+### Installation
 
-> Visit [GitHub Releases](https://github.com/Ankitdhiman0/corestat/releases) to find the latest installers and previous versions.
+**Linux (Debian / Ubuntu)**
+
+Download the `.deb` package and install it:
+
+```bash
+sudo apt install ./corestat-1.0.0-amd64.deb
+```
+
+**Windows**
+
+Download the `.exe` installer, run it, and follow the installation wizard.
+
+### Checksums (SHA-256)
+
+Verify your downloaded files using these SHA-256 checksums.
+
+| File           | SHA-256                                                            |
+| -------------- | ------------------------------------------------------------------ |
+| Linux `.deb`   | `16eb16c9bf6d906ae97552cc546118250f1f8945362a91cfc6e751a8e91aea67` |
+| Windows `.exe` | `a41f398d8fcbac5e97a881d4feb94f1e29c774d33c2cc184e4c2586f01c14a6c` |
+
+**Verify on Linux:**
+
+```bash
+sha256sum corestat-1.0.0-amd64.deb
+```
+
+**Verify on Windows (Command Prompt):**
+
+```cmd
+certutil -hashfile corestat-1.0.0-setup.exe SHA256
+```
+
+### Previous Releases
+
+Find previous versions, release notes, and additional downloads on the [GitHub Releases page](https://github.com/Ankitdhiman0/Corestat/releases).
 
 ---
 
