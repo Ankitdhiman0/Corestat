@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { navigation } from "../../config/navigation";
 
@@ -21,9 +22,52 @@ const pageDescriptions = {
   "USB Devices": "Connected USB peripherals and device information",
   Processes: "Running processes, resource consumption, and workloads",
   Settings: "Configure Corestat preferences and application behavior",
+  Support: "Contact developer if you face any problems",
+  Developer: "Developer Information",
+};
+
+const getPlatformName = (platform) => {
+  const platforms = {
+    win32: "Windows",
+    linux: "Linux",
+  };
+
+  return platforms[platform?.toLowerCase()] || "Unknown OS";
+};
+
+const getArchitectureName = (arch) => {
+  const architectures = {
+    x64: "x64",
+    ia32: "x86",
+    arm64: "ARM64",
+    arm: "ARM",
+    armv7l: "ARM",
+    ppc64: "PowerPC 64",
+    s390x: "s390x",
+  };
+
+  return architectures[arch?.toLowerCase()] || arch || "";
+};
+
+const formatOSName = (osInfo) => {
+  if (!osInfo) return "System";
+
+  const platform = osInfo.platform?.toLowerCase();
+
+  if (platform === "win32") return "Windows";
+
+  if (platform === "linux") {
+    return (
+      osInfo.distro?.replace(/LinuxMint/i, "Linux Mint")?.replace(/_/g, " ") ||
+      "Linux"
+    );
+  }
+
+  return "Unknown OS";
 };
 
 function Header() {
+  const [osInfo, setOsInfo] = useState(null);
   const { pathname } = useLocation();
 
   const currentPage = navigation
@@ -32,6 +76,33 @@ function Header() {
 
   const title = currentPage?.name || "Overview";
   const description = pageDescriptions[title] || "";
+
+  useEffect(() => {
+    let mounted = true;
+
+    const getOSInfo = async () => {
+      try {
+        const response = await window.corestat.system.getOS();
+
+        if (mounted && response?.operatingSystem) {
+          setOsInfo(response.operatingSystem);
+        }
+      } catch (error) {
+        console.error("Failed to fetch OS information:", error);
+      }
+    };
+
+    getOSInfo();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const hostname = osInfo?.hostname || "Workstation";
+  const platform = getPlatformName(osInfo?.platform);
+  const distro = formatOSName(osInfo);
+  const architecture = getArchitectureName(osInfo?.arch);
 
   return (
     <header className="flex shrink-0 flex-col justify-center gap-0.5 border-b border-line px-7 py-3">
@@ -44,11 +115,25 @@ function Header() {
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-mute">
           <span className="text-subtle">/</span>
 
-          <span>workstation-x86</span>
+          <span title={hostname}>{hostname}</span>
 
           <span className="text-subtle">·</span>
 
-          <span>Arch Linux</span>
+          <span>{distro}</span>
+
+          {osInfo?.release && (
+            <>
+              <span className="text-subtle">·</span>
+              <span>{osInfo.release}</span>
+            </>
+          )}
+
+          {architecture && (
+            <>
+              <span className="text-subtle">·</span>
+              <span>{architecture}</span>
+            </>
+          )}
         </div>
       </div>
 

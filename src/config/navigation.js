@@ -15,6 +15,9 @@ import {
   Laptop,
   Server,
   Settings,
+  Contact,
+  HelpCircle,
+  Person,
 } from "lucide-react";
 
 export const navigation = [
@@ -48,5 +51,12 @@ export const navigation = [
   {
     title: "MONITORING",
     items: [{ name: "Processes", to: "/processes", icon: List }],
+  },
+  {
+    title: "DEVELOPER",
+    items: [
+      { name: "Support", to: "/support", icon: HelpCircle },
+      { name: "Developer", to: "/developer", icon: Person },
+    ],
   },
 ];

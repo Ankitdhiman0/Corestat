@@ -18,6 +18,8 @@ import Display from "./pages/Display";
 import Audio from "./pages/Audio";
 import Devices from "./pages/Devices";
 import Processes from "./pages/Processes";
+import Developer from "./pages/Developer";
+import Support from "./pages/Support";
 
 function App() {
   return (
@@ -45,6 +47,10 @@ function App() {
 
           {/* Monitoring */}
           <Route path="/processes" element={<Processes />} />
+
+          {/* Contact */}
+          <Route path="/support" element={<Support />} />
+          <Route path="/developer" element={<Developer />} />
         </Route>
       </Routes>
     </BrowserRouter>

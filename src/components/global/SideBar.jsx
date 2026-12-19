@@ -1,26 +1,88 @@
-import {
-  LayoutDashboard,
-  Cpu,
-  MemoryStick,
-  HardDrive,
-  Monitor,
-  Network,
-  BatteryFull,
-  CircuitBoard,
-  Activity,
-  List,
-  AudioLines,
-  Usb,
-  Thermometer,
-  Laptop,
-  Server,
-  Settings,
-} from "lucide-react";
+import { Laptop } from "lucide-react";
 import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+
 import { navigation } from "../../config/navigation";
-import CorestatLogo from "../../../public/LogoFile/CorestatLogo";
+import CorestatLogo from "../../LogoFile/CorestatLogo";
 
 function SideBar() {
+  const [osInfo, setOsInfo] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const getOSInfo = async () => {
+      try {
+        const response = await window.corestat.system.getOS();
+
+        if (mounted && response?.operatingSystem) {
+          setOsInfo(response.operatingSystem);
+        }
+      } catch (error) {
+        console.error("Failed to fetch OS information:", error);
+      }
+    };
+
+    getOSInfo();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Platform information
+  const platform = osInfo?.platform?.toLowerCase() || "";
+
+  const platformLabel =
+    {
+      linux: "Linux",
+      win32: "Windows",
+      darwin: "macOS",
+    }[platform] || "System";
+
+  // Format operating system name
+  const formatDistro = (distro) => {
+    if (!distro) return platformLabel;
+
+    const name = distro
+      .replace(/^Microsoft\s+/i, "")
+      .replace(/LinuxMint/i, "Linux Mint")
+      .replace(/Ubuntu/i, "Ubuntu")
+      .replace(/Debian/i, "Debian")
+      .replace(/Fedora/i, "Fedora")
+      .replace(/Arch Linux/i, "Arch Linux");
+
+    return name;
+  };
+
+  const distro = formatDistro(osInfo?.distro);
+
+  const release = osInfo?.release || "";
+  const codename = osInfo?.codename || "";
+  const hostname = osInfo?.hostname || "Workstation";
+
+  // Architecture
+  const architecture = osInfo?.arch || "";
+
+  const architectureLabel =
+    {
+      x64: "64-bit",
+      ia32: "32-bit",
+      arm64: "ARM64",
+      arm: "ARM",
+      armv7l: "ARM",
+    }[architecture] ||
+    architecture ||
+    "—";
+
+  // OS version display
+  const osVersion = [
+    release,
+    platform === "linux" && codename ? codename : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <aside className="flex h-full w-54 shrink-0 flex-col border-r border-white/[0.07] px-3 py-4">
       {/* Brand */}
@@ -66,6 +128,7 @@ function SideBar() {
                                 : "text-gray-500 group-hover:text-white"
                             }
                           />
+
                           <span className="flex-1">{item.name}</span>
 
                           {isActive && (
@@ -84,14 +147,60 @@ function SideBar() {
 
       {/* Workstation Footer */}
       <div className="mt-5 border-t border-white/[0.07] pt-4">
-        <div className="rounded-lg bg-white/3 p-3">
-          <div className="flex items-center justify-between">
-            <p className="mt-2 text-xs font-semibold text-white">
-              workstation-x86
-            </p>
-            <p className="mt-1 text-[10px] text-gray-500">x64</p>
+        <div className="rounded-lg border border-white/5 bg-white/3 p-3">
+          {/* Device Information */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-lime-400/10">
+              <Laptop size={16} strokeWidth={1.7} className="text-lime" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-semibold text-gray-200">
+                {hostname}
+              </p>
+
+              <p className="mt-0.5 truncate text-[10px] text-gray-500">
+                {distro}
+                {release && ` ${release}`}
+              </p>
+            </div>
           </div>
-          <p className="mt-2 text-[10px] text-gray-500">Linux</p>
+
+          {/* System Details */}
+          <div className="mt-3 space-y-2 border-t border-white/6 pt-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-medium uppercase tracking-[0.12em] text-gray-600">
+                Platform
+              </span>
+
+              <span className="text-[10px] text-gray-400">{platformLabel}</span>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-medium uppercase tracking-[0.12em] text-gray-600">
+                Architecture
+              </span>
+
+              <span className="font-mono text-[10px] text-gray-400">
+                {architectureLabel}
+              </span>
+            </div>
+
+            {osVersion && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 text-[9px] font-medium uppercase tracking-[0.12em] text-gray-600">
+                  Version
+                </span>
+
+                <span
+                  title={osVersion}
+                  className="truncate text-right font-mono text-[9px] text-gray-500"
+                >
+                  {osVersion}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </aside>

@@ -21,6 +21,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { Link } from "react-router-dom";
 
 // Config
 
@@ -129,8 +130,13 @@ function MetricCard({
     orange: "text-orange",
   };
 
+  const path = title.split(" ")[0];
+
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+    <Link
+      to={path}
+      className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover"
+    >
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className={`text-mute ${textColors[color]}`}>
@@ -165,7 +171,7 @@ function MetricCard({
       </div>
 
       <div className="mt-2 font-mono text-[9px] text-subtle">{footer}</div>
-    </div>
+    </Link>
   );
 }
 
