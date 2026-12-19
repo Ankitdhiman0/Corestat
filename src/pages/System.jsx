@@ -16,10 +16,9 @@ import {
   AlertTriangle,
   CircleDot,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const isNum = (v) =>
   v !== null && v !== undefined && Number.isFinite(Number(v));
@@ -59,9 +58,7 @@ const show = (value) =>
 
 const panel = "rounded-lg border border-line bg-panel";
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -114,7 +111,7 @@ function MetricCard({ title, icon: Icon, value, footer, color = "text-lime" }) {
       </div>
 
       <div
-        className={`truncate font-mono text-xl font-semibold tracking-tight ${color}`}
+        className={`truncate font-mono text-base font-semibold tracking-tight ${color}`}
         title={String(value)}
       >
         {value}
@@ -145,9 +142,7 @@ function DetailRow({ label, value, mono = false }) {
   );
 }
 
-// --------------------------------------------------
 // System
-// --------------------------------------------------
 
 function System() {
   const [system, setSystem] = useState(null);
@@ -210,17 +205,10 @@ function System() {
     }
   };
 
-  // ----------------------------------------------
   // States
-  // ----------------------------------------------
 
   if (loading && !system) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2 text-xs text-mute">
-        <RefreshCw size={13} className="animate-spin" />
-        Reading system information...
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   if (error && !system) {
@@ -244,9 +232,7 @@ function System() {
     );
   }
 
-  // ----------------------------------------------
   // Derived values
-  // ----------------------------------------------
 
   const uptime = isNum(system?.uptime)
     ? system.uptime + (now - fetchedAt) / 1000
@@ -264,9 +250,7 @@ function System() {
         ? "Physical machine"
         : null;
 
-  // ----------------------------------------------
   // Render
-  // ----------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">

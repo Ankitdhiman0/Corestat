@@ -13,17 +13,14 @@ import {
   CheckCircle2,
   CircleDot,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Config
-// --------------------------------------------------
 
 const REFRESH_INTERVAL = 1000;
 const MAX_TEMP_BAR = 100; // °C that fills the bar completely
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -98,9 +95,7 @@ const GROUP_ICONS = {
 
 const panel = "rounded-lg border border-line bg-panel";
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 function MetricCard({
   title,
@@ -233,9 +228,7 @@ function SensorRow({ sensor }) {
   );
 }
 
-// --------------------------------------------------
 // Sensors
-// --------------------------------------------------
 
 function Sensors() {
   const [data, setData] = useState(null);
@@ -322,17 +315,10 @@ function Sensors() {
     return grouped;
   }, [sensors]);
 
-  // ----------------------------------------------
   // States
-  // ----------------------------------------------
 
   if (loading && !data) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2 text-xs text-mute">
-        <RefreshCw size={13} className="animate-spin" />
-        Reading hardware sensors...
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   const unavailable = !data?.available;
@@ -340,9 +326,7 @@ function Sensors() {
   const cpuStatus = getTemperatureStatus(stats.cpuTemperature);
   const highStatus = getTemperatureStatus(stats.highestTemperature);
 
-  // ----------------------------------------------
   // Render
-  // ----------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">

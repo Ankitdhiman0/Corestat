@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   Database,
   HardDrive,
   MemoryStick,
@@ -19,6 +20,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import MainWireframe from "../components/wireframes/MainWireframe";
+
+// Constants & Helpers
 
 const POLL_INTERVAL = 1000;
 const MAX_HISTORY = 3600;
@@ -28,6 +32,20 @@ const RANGES = {
   "5m": 5 * 60 * 1000,
   "15m": 15 * 60 * 1000,
   "1h": 60 * 60 * 1000,
+};
+
+const TEXT = {
+  lime: "text-lime",
+  cyan: "text-cyan",
+  violet: "text-violet",
+  orange: "text-orange",
+};
+
+const BAR = {
+  lime: "bg-lime",
+  cyan: "bg-cyan",
+  violet: "bg-violet",
+  orange: "bg-orange",
 };
 
 const formatGB = (bytes) => {
@@ -47,69 +65,179 @@ const formatTime = (timestamp) =>
     second: "2-digit",
   });
 
-function StatCard({ label, value, percentage, subtitle, icon: Icon, color }) {
+function Status({ active, label }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-body text-[10px]">
+      <span
+        className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-orange"}`}
+      />
+
+      <span className={active ? "text-lime" : "text-orange"}>{label}</span>
+    </span>
+  );
+}
+
+function Tag({ children, color = "lime" }) {
+  const styles = {
+    lime: "border-lime/20 bg-lime/5 text-lime",
+    cyan: "border-cyan/20 bg-cyan/5 text-cyan",
+    violet: "border-violet/20 bg-violet/5 text-violet",
+    orange: "border-orange/20 bg-orange/5 text-orange",
+    neutral: "border-line bg-elevated text-mute",
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-1 font-mono text-[9px] ${
+        styles[color] || styles.neutral
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function EmptyState({ children }) {
+  return (
+    <div className="rounded-md border border-dashed border-line p-4 text-center font-body text-[10px] text-subtle">
+      {children}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  percentage,
+  subtitle,
+  icon: Icon,
+  color = "lime",
+}) {
   const progress = Math.min(Math.max(percentage || 0, 0), 100);
 
   return (
-    <div className="min-w-0 rounded-lg border border-[#292929] bg-[#151515] p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs text-gray-400">{label}</span>
-        <Icon size={15} className="text-gray-500" />
+    <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="font-body text-[11px] font-medium text-mute">
+          {label}
+        </span>
+
+        {Icon && <Icon size={14} className={TEXT[color] || "text-mute"} />}
       </div>
 
-      <div className="mb-3 flex items-end justify-between gap-2">
-        <h3 className="truncate text-xl font-semibold tracking-tight text-white">
+      <div className="flex items-end justify-between gap-2">
+        <div className="truncate font-mono text-lg font-semibold tracking-tight text-fg">
           {value}
-        </h3>
+        </div>
 
         {percentage !== undefined && (
-          <span className="shrink-0 text-xs text-gray-400">
+          <span className="shrink-0 font-mono text-[10px] text-mute">
             {formatPercent(percentage)}
           </span>
         )}
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#292929]">
-        <div
-          className="h-full rounded-full transition-all duration-500"
-          style={{
-            width: `${progress}%`,
-            backgroundColor: color || "#c8ff3d",
-          }}
-        />
-      </div>
+      {percentage !== undefined && (
+        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-elevated">
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${
+              BAR[color] || "bg-lime"
+            }`}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
 
-      <p className="mt-2 truncate text-[10px] text-gray-500">{subtitle}</p>
+      <p className="mt-2 truncate font-mono text-[9px] text-subtle">
+        {subtitle}
+      </p>
     </div>
   );
 }
 
-function Section({ title, subtitle, icon: Icon, children, className = "" }) {
+function Section({
+  title,
+  subtitle,
+  icon: Icon,
+  right,
+  children,
+  className = "",
+}) {
   return (
     <section
-      className={`rounded-lg border border-[#292929] bg-[#151515] ${className}`}
+      className={`min-w-0 shrink-0 overflow-hidden rounded-lg border border-line bg-panel ${className}`}
     >
-      <div className="flex items-center gap-3 border-b border-[#292929] px-4 py-3">
-        {Icon && <Icon size={15} className="text-lime" />}
-        <div>
-          <h2 className="text-sm font-medium text-white">{title}</h2>
-          {subtitle && (
-            <p className="mt-0.5 text-[10px] text-gray-500">{subtitle}</p>
+      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-elevated text-mute">
+              <Icon size={16} />
+            </div>
           )}
+
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-sm font-semibold text-fg">
+              {title}
+            </h2>
+
+            {subtitle && (
+              <p className="mt-0.5 truncate font-body text-[10px] text-subtle">
+                {subtitle}
+              </p>
+            )}
+          </div>
         </div>
+
+        {right && <div className="shrink-0">{right}</div>}
       </div>
-      {children}
+
+      <div className="min-w-0 p-4">{children}</div>
     </section>
   );
 }
 
-function InfoRow({ label, value }) {
+function InfoRow({ label, value, mono = false, valueClass = "" }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-[#242424] px-4 py-3 last:border-0">
-      <span className="text-xs text-gray-400">{label}</span>
-      <span className="truncate text-right text-xs font-medium text-gray-200">
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line/70 px-4 py-2 last:border-0 hover:bg-white/2">
+      <span className="shrink-0 font-body text-[10px] text-mute">{label}</span>
+
+      <span
+        className={`min-w-0 wrap-break-word text-right text-fg ${
+          mono ? "font-mono text-[9px]" : "font-body text-[10px] font-medium"
+        } ${valueClass}`}
+      >
         {value ?? "—"}
       </span>
+    </div>
+  );
+}
+
+function MemoryTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="rounded-md border border-line bg-elevated px-3 py-2 shadow-xl">
+      <p className="mb-1.5 font-mono text-[9px] text-subtle">{label}</p>
+
+      <div className="space-y-1">
+        {payload.map((entry) => (
+          <div
+            key={entry.dataKey}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="flex items-center gap-1.5 font-body text-[10px] text-mute">
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: entry.color }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-mono text-[10px] font-semibold text-fg">
+              {Number(entry.value).toFixed(2)}%
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -176,27 +304,29 @@ function Memory() {
   }, [history, range]);
 
   if (loading && !memory) {
-    return (
-      <div className="flex min-h-100 items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw size={22} className="animate-spin text-lime" />
-          <p className="text-xs text-gray-500">Reading memory information...</p>
-        </div>
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   if (error && !memory) {
     return (
-      <div className="flex min-h-75 flex-col items-center justify-center gap-3">
-        <Database size={28} className="text-red-400" />
-        <p className="text-sm text-gray-300">{error}</p>
-        <button
-          onClick={fetchMemory}
-          className="rounded-md border border-[#333] px-4 py-2 text-xs text-gray-300 hover:bg-[#222]"
-        >
-          Retry
-        </button>
+      <div className="flex h-full min-h-0 items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-lg border border-line bg-panel p-6 text-center">
+          <AlertTriangle size={22} className="mx-auto text-orange" />
+
+          <h2 className="mt-3 font-display text-sm font-semibold text-fg">
+            Memory information unavailable
+          </h2>
+
+          <p className="mt-2 font-body text-[11px] text-mute">{error}</p>
+
+          <button
+            onClick={fetchMemory}
+            className="mt-5 inline-flex items-center gap-2 rounded-md bg-lime px-4 py-2 font-body text-[11px] font-semibold text-bg transition-opacity hover:opacity-90"
+          >
+            <RefreshCw size={12} />
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -235,50 +365,57 @@ function Memory() {
   const sticks = hardware.sticks ?? [];
 
   return (
-    <div className="space-y-5 p-5 text-white">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <MemoryStick size={19} className="text-lime" />
-            <h1 className="text-xl font-semibold tracking-tight">Memory</h1>
-            <span className="rounded border border-[#333] px-2 py-0.5 text-[9px] text-gray-400">
-              LIVE
-            </span>
+            <h1 className="font-display text-base font-semibold text-fg">
+              Memory
+            </h1>
+
+            <Status active={!error} label={error ? "Issue" : "LIVE"} />
           </div>
-          <p className="mt-1 text-xs text-gray-500">
+
+          <p className="mt-0.5 font-body text-[10px] text-mute">
             Physical memory and memory utilization
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-[10px] text-gray-500">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-lime" />
-          Updating every second
+        <div className="flex items-center gap-3">
+          <span className="font-body text-[10px] text-subtle">
+            Updating every second
+          </span>
+
           <button
             onClick={fetchMemory}
+            disabled={loading}
             title="Refresh memory information"
-            className="ml-2 rounded-md border border-[#333] p-2 text-gray-400 transition hover:bg-[#252525] hover:text-white"
+            className="flex h-7 items-center gap-2 rounded-md border border-line bg-panel px-3 font-body text-[10px] font-medium text-mute transition-colors hover:border-line-hover hover:text-lime disabled:opacity-50"
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            Refresh
           </button>
         </div>
       </div>
 
+      {/* Error Banner */}
       {error && (
-        <div className="rounded-md border border-red-900/50 bg-red-950/20 px-4 py-2 text-xs text-red-300">
+        <div className="flex items-center gap-2 rounded-lg border border-orange/30 bg-orange/5 px-4 py-3 font-body text-[11px] text-orange">
+          <AlertTriangle size={13} />
           {error}
         </div>
       )}
 
       {/* Overview cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Memory In Use"
           value={formatGB(used)}
           percentage={usedPercent}
           subtitle={`Total: ${formatGB(total)}`}
           icon={Database}
-          color="#c8ff3d"
+          color="lime"
         />
 
         <StatCard
@@ -287,7 +424,7 @@ function Memory() {
           percentage={availablePercent}
           subtitle={`Free: ${formatGB(free)}`}
           icon={Layers}
-          color="#60a5fa"
+          color="cyan"
         />
 
         <StatCard
@@ -295,7 +432,7 @@ function Memory() {
           value={formatGB(cached + buffers)}
           subtitle={`Cached: ${formatGB(cached)} · Buffers: ${formatGB(buffers)}`}
           icon={HardDrive}
-          color="#a78bfa"
+          color="violet"
         />
 
         <StatCard
@@ -304,9 +441,9 @@ function Memory() {
           percentage={swapUsage}
           subtitle={`Total: ${formatGB(swapTotal)}`}
           icon={Activity}
-          color="#f59e0b"
+          color="orange"
         />
-      </div>
+      </section>
 
       {/* Physical memory composition */}
       <Section
@@ -314,44 +451,48 @@ function Memory() {
         subtitle="Current RAM utilization"
         icon={Layers}
       >
-        <div className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-xs text-gray-400">Total physical memory</span>
-            <span className="text-xs font-medium text-white">
-              {formatGB(total)}
-            </span>
-          </div>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="font-body text-[10px] text-mute">
+            Total physical memory
+          </span>
+          <span className="font-mono text-[10px] font-medium text-fg">
+            {formatGB(total)}
+          </span>
+        </div>
 
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#292929]">
-            <div
-              className="h-full bg-lime transition-all duration-500"
-              style={{ width: `${Math.min(usedPercent, 100)}%` }}
-              title={`Used: ${formatGB(used)}`}
-            />
-            <div
-              className="h-full bg-[#60a5fa] transition-all duration-500"
-              style={{ width: `${Math.min(freePercent, 100)}%` }}
-              title={`Free: ${formatGB(free)}`}
-            />
-          </div>
+        <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-elevated">
+          <div
+            className="h-full bg-lime transition-all duration-500"
+            style={{ width: `${Math.min(usedPercent, 100)}%` }}
+            title={`Used: ${formatGB(used)}`}
+          />
+          <div
+            className="h-full bg-cyan transition-all duration-500"
+            style={{ width: `${Math.min(freePercent, 100)}%` }}
+            title={`Free: ${formatGB(free)}`}
+          />
+        </div>
 
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-            {[
-              { label: "Used", value: used, color: "bg-lime" },
-              { label: "Free", value: free, color: "bg-[#60a5fa]" },
-              { label: "Available", value: available, color: "bg-[#a78bfa]" },
-            ].map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-sm ${item.color}`} />
-                <span className="text-[11px] text-gray-400">
-                  {item.label}{" "}
-                  <span className="text-gray-200">{formatGB(item.value)}</span>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+          {[
+            { label: "Used", value: used, color: "bg-lime" },
+            { label: "Free", value: free, color: "bg-cyan" },
+            { label: "Available", value: available, color: "bg-violet" },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-2">
+              <span className={`h-2 w-2 rounded-sm ${item.color}`} />
+              <span className="font-body text-[10px] text-mute">
+                {item.label}{" "}
+                <span className="font-mono text-[9px] text-fg">
+                  {formatGB(item.value)}
                 </span>
-              </div>
-            ))}
-          </div>
+              </span>
+            </div>
+          ))}
+        </div>
 
-          <p className="mt-3 text-[10px] text-gray-600">
+        <div className="mt-3 rounded-md border border-line bg-elevated p-3">
+          <p className="font-body text-[10px] leading-relaxed text-mute">
             Available memory includes memory that can be reclaimed by the
             operating system. It is not an additional segment to add to Used and
             Free.
@@ -366,14 +507,18 @@ function Memory() {
         icon={Database}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-          <InfoRow label="Active Memory" value={formatGB(active)} />
-          <InfoRow label="Cached Memory" value={formatGB(cached)} />
-          <InfoRow label="Buffers" value={formatGB(buffers)} />
-          <InfoRow label="Buffer Cache" value={formatGB(buffcache)} />
-          <InfoRow label="Slab Memory" value={formatGB(slab)} />
-          <InfoRow label="Reclaimable Memory" value={formatGB(reclaimable)} />
-          <InfoRow label="Dirty Memory" value={formatGB(dirty)} />
-          <InfoRow label="Writeback Memory" value={formatGB(writeback)} />
+          <InfoRow label="Active Memory" value={formatGB(active)} mono />
+          <InfoRow label="Cached Memory" value={formatGB(cached)} mono />
+          <InfoRow label="Buffers" value={formatGB(buffers)} mono />
+          <InfoRow label="Buffer Cache" value={formatGB(buffcache)} mono />
+          <InfoRow label="Slab Memory" value={formatGB(slab)} mono />
+          <InfoRow
+            label="Reclaimable Memory"
+            value={formatGB(reclaimable)}
+            mono
+          />
+          <InfoRow label="Dirty Memory" value={formatGB(dirty)} mono />
+          <InfoRow label="Writeback Memory" value={formatGB(writeback)} mono />
         </div>
       </Section>
 
@@ -382,37 +527,52 @@ function Memory() {
         title="Memory & Swap Utilization History"
         subtitle="Live memory usage over time"
         icon={Activity}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-sm bg-[#60a5fa]" />
-              <span className="text-[10px] text-gray-400">Physical RAM</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-sm bg-[#f59e0b]" />
-              <span className="text-[10px] text-gray-400">Swap Space</span>
-            </div>
-          </div>
-
-          <div className="flex rounded-md border border-[#333] p-0.5">
+        right={
+          <div className="flex rounded-md border border-line bg-elevated p-0.5">
             {Object.keys(RANGES).map((item) => (
               <button
                 key={item}
                 onClick={() => setRange(item)}
-                className={`rounded px-2.5 py-1 text-[10px] transition ${
+                className={`rounded px-2.5 py-1 font-mono text-[9px] transition ${
                   range === item
-                    ? "bg-lime text-black"
-                    : "text-gray-400 hover:text-white"
+                    ? "bg-lime font-semibold text-bg"
+                    : "text-mute hover:text-fg"
                 }`}
               >
                 {item}
               </button>
             ))}
           </div>
+        }
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-sm"
+                style={{ backgroundColor: "#60a5fa" }}
+              />
+              <span className="font-body text-[10px] text-mute">
+                Physical RAM
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-sm"
+                style={{ backgroundColor: "#f59e0b" }}
+              />
+              <span className="font-body text-[10px] text-mute">
+                Swap Space
+              </span>
+            </div>
+          </div>
+
+          <span className="font-mono text-[9px] text-subtle">
+            {chartData.length} samples
+          </span>
         </div>
 
-        <div className="h-65 w-full px-2 pb-3 pt-4">
+        <div className="h-65 w-full">
           {chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
@@ -432,7 +592,7 @@ function Memory() {
                 </defs>
 
                 <CartesianGrid
-                  stroke="#292929"
+                  stroke="#ffffff0c"
                   strokeDasharray="3 5"
                   vertical={false}
                 />
@@ -453,19 +613,7 @@ function Memory() {
                   tickLine={false}
                 />
 
-                <Tooltip
-                  contentStyle={{
-                    background: "#1b1b1b",
-                    border: "1px solid #333",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                  }}
-                  labelStyle={{ color: "#aaa" }}
-                  formatter={(value, name) => [
-                    `${Number(value).toFixed(2)}%`,
-                    name,
-                  ]}
-                />
+                <Tooltip content={<MemoryTooltip />} />
 
                 <Area
                   type="monotone"
@@ -492,7 +640,7 @@ function Memory() {
               </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-gray-500">
+            <div className="flex h-full items-center justify-center font-body text-[10px] text-subtle">
               Collecting memory history...
             </div>
           )}
@@ -506,14 +654,15 @@ function Memory() {
           subtitle="Physical memory statistics"
           icon={MemoryStick}
         >
-          <InfoRow label="Total Physical RAM" value={formatGB(total)} />
-          <InfoRow label="Memory In Use" value={formatGB(used)} />
-          <InfoRow label="Memory Usage" value={formatPercent(usage)} />
-          <InfoRow label="Available Memory" value={formatGB(available)} />
-          <InfoRow label="Free Memory" value={formatGB(free)} />
+          <InfoRow label="Total Physical RAM" value={formatGB(total)} mono />
+          <InfoRow label="Memory In Use" value={formatGB(used)} mono />
+          <InfoRow label="Memory Usage" value={formatPercent(usage)} mono />
+          <InfoRow label="Available Memory" value={formatGB(available)} mono />
+          <InfoRow label="Free Memory" value={formatGB(free)} mono />
           <InfoRow
             label="Available Percentage"
             value={formatPercent(availablePercent)}
+            mono
           />
         </Section>
 
@@ -522,10 +671,10 @@ function Memory() {
           subtitle="Virtual memory and swap utilization"
           icon={HardDrive}
         >
-          <InfoRow label="Total Swap" value={formatGB(swapTotal)} />
-          <InfoRow label="Used Swap" value={formatGB(swapUsed)} />
-          <InfoRow label="Free Swap" value={formatGB(swapFree)} />
-          <InfoRow label="Swap Usage" value={formatPercent(swapUsage)} />
+          <InfoRow label="Total Swap" value={formatGB(swapTotal)} mono />
+          <InfoRow label="Used Swap" value={formatGB(swapUsed)} mono />
+          <InfoRow label="Free Swap" value={formatGB(swapFree)} mono />
+          <InfoRow label="Swap Usage" value={formatPercent(swapUsage)} mono />
         </Section>
       </div>
 
@@ -534,39 +683,44 @@ function Memory() {
         title="Installed Memory Modules"
         subtitle={`${hardware.modules ?? sticks.length} physical memory module(s) detected`}
         icon={Gauge}
+        right={
+          <Tag color="cyan">{hardware.modules ?? sticks.length} modules</Tag>
+        }
       >
         {sticks.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {sticks.map((stick, index) => (
               <div
                 key={`${stick.bank}-${index}`}
-                className="rounded-md border border-[#292929] bg-[#111] p-4"
+                className="min-w-0 rounded-md border border-line bg-elevated p-3 transition-colors hover:border-line-hover"
               >
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MemoryStick size={17} className="text-lime" />
-                    <span className="text-xs font-medium text-white">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-panel text-lime">
+                      <MemoryStick size={17} />
+                    </div>
+                    <span className="truncate font-display text-[11px] font-semibold text-fg">
                       Memory Module {index + 1}
                     </span>
                   </div>
-                  <span className="rounded border border-[#333] px-2 py-1 text-[9px] text-gray-500">
-                    {formatGB(stick.size)}
-                  </span>
+
+                  <Tag color="lime">{formatGB(stick.size)}</Tag>
                 </div>
 
-                <div className="space-y-1">
-                  <InfoRow label="Capacity" value={formatGB(stick.size)} />
-                  <InfoRow label="Bank / Slot" value={stick.bank} />
+                <div>
+                  <InfoRow label="Capacity" value={formatGB(stick.size)} mono />
+                  <InfoRow label="Bank / Slot" value={stick.bank} mono />
                   <InfoRow label="Memory Type" value={stick.type} />
                   <InfoRow
                     label="Clock Speed"
                     value={
                       stick.clockSpeed ? `${stick.clockSpeed} MHz` : "Unknown"
                     }
+                    mono
                   />
                   <InfoRow label="Form Factor" value={stick.formFactor} />
                   <InfoRow label="Manufacturer" value={stick.manufacturer} />
-                  <InfoRow label="Part Number" value={stick.partNum} />
+                  <InfoRow label="Part Number" value={stick.partNum} mono />
                   <InfoRow label="Channel" value={stick.channel} />
                   <InfoRow
                     label="ECC Support"
@@ -577,20 +731,35 @@ function Memory() {
                           ? "Supported"
                           : "Not supported"
                     }
+                    valueClass={
+                      stick.ecc === true
+                        ? "text-lime"
+                        : stick.ecc === false
+                          ? "text-orange"
+                          : ""
+                    }
                   />
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="flex min-h-28 flex-col items-center justify-center gap-2 p-5 text-center">
-            <MemoryStick size={22} className="text-gray-600" />
-            <p className="text-xs text-gray-400">
-              Memory module information is unavailable.
-            </p>
-          </div>
+          <EmptyState>
+            <MemoryStick size={20} className="mx-auto mb-2 text-subtle" />
+            Memory module information is unavailable.
+          </EmptyState>
         )}
       </Section>
+
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3">
+        <div className="flex items-center gap-2 font-body text-[10px] text-subtle">
+          <Activity size={12} className="text-lime" />
+          Memory information provided by Corestat.
+        </div>
+
+        <span className="font-mono text-[9px] text-subtle">Interval: 1s</span>
+      </div>
     </div>
   );
 }

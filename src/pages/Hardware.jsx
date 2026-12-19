@@ -12,10 +12,9 @@ import {
   Zap,
   CircleDot,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const isNum = (value) =>
   value !== null && value !== undefined && Number.isFinite(Number(value));
@@ -95,9 +94,7 @@ const TEXT = {
   orange: "text-orange",
 };
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -203,9 +200,7 @@ function EmptyState({ children = "Information not available" }) {
   );
 }
 
-// --------------------------------------------------
 // Hardware page
-// --------------------------------------------------
 
 function Hardware() {
   const [hardware, setHardware] = useState(null);
@@ -242,9 +237,7 @@ function Hardware() {
     loadHardware();
   }, [loadHardware]);
 
-  // ------------------------------------------------
   // Hardware data
-  // ------------------------------------------------
 
   const processor = hardware?.processor || {};
   const memory = hardware?.memory || {};
@@ -262,9 +255,7 @@ function Hardware() {
   const modules = Array.isArray(memory.modules) ? memory.modules : [];
   const cache = processor.cache || {};
 
-  // ------------------------------------------------
   // Derived values
-  // ------------------------------------------------
 
   const cacheTotal = useMemo(() => {
     const values = [cache.l1d, cache.l1i, cache.l2, cache.l3];
@@ -292,24 +283,13 @@ function Hardware() {
     typeof system.virtual === "boolean",
   );
 
-  // ------------------------------------------------
   // Loading state
-  // ------------------------------------------------
 
   if (loading && !hardware) {
-    return (
-      <div className="flex h-full min-h-0 items-center justify-center">
-        <div className="flex items-center gap-2 text-xs text-mute">
-          <RefreshCw size={13} className="animate-spin text-lime" />
-          Loading hardware information...
-        </div>
-      </div>
-    );
+    return <MainWireframe />;
   }
 
-  // ------------------------------------------------
   // Error state
-  // ------------------------------------------------
 
   if (error && !hardware) {
     return (
@@ -337,9 +317,7 @@ function Hardware() {
     );
   }
 
-  // ------------------------------------------------
   // Main UI
-  // ------------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">

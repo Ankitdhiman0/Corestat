@@ -5,6 +5,7 @@ import {
   Download,
   Upload,
   Activity,
+  AlertTriangle,
   RefreshCw,
   Gauge,
   CircleHelp,
@@ -19,9 +20,19 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import MainWireframe from "../components/wireframes/MainWireframe";
+
+// Constants & Helpers
 
 const POLL_INTERVAL = 1000;
 const MAX_HISTORY = 300;
+
+const TEXT = {
+  lime: "text-lime",
+  cyan: "text-cyan",
+  violet: "text-violet",
+  orange: "text-orange",
+};
 
 const formatBytes = (bytes = 0) => {
   if (!Number.isFinite(Number(bytes))) return "N/A";
@@ -60,6 +71,116 @@ const getHealth = (status) => {
   return "unknown";
 };
 
+// Reusable Components (matched to Audio.jsx)
+
+function Status({ active, label }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-body text-[10px]">
+      <span
+        className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-orange"}`}
+      />
+
+      <span className={active ? "text-lime" : "text-orange"}>{label}</span>
+    </span>
+  );
+}
+
+function Tag({ children, color = "lime" }) {
+  const styles = {
+    lime: "border-lime/20 bg-lime/5 text-lime",
+    cyan: "border-cyan/20 bg-cyan/5 text-cyan",
+    violet: "border-violet/20 bg-violet/5 text-violet",
+    orange: "border-orange/20 bg-orange/5 text-orange",
+    neutral: "border-line bg-elevated text-mute",
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-1 font-mono text-[9px] ${
+        styles[color] || styles.neutral
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Panel({
+  title,
+  subtitle,
+  icon: Icon,
+  right,
+  children,
+  className = "",
+  bodyClassName = "p-4",
+}) {
+  return (
+    <section
+      className={`min-w-0 shrink-0 overflow-hidden rounded-lg border border-line bg-panel ${className}`}
+    >
+      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-elevated text-mute">
+              <Icon size={16} />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-sm font-semibold text-fg">
+              {title}
+            </h3>
+
+            {subtitle && (
+              <p className="mt-0.5 truncate font-body text-[10px] text-subtle">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {right && <div className="shrink-0">{right}</div>}
+      </div>
+
+      <div className={`min-w-0 ${bodyClassName}`}>{children}</div>
+    </section>
+  );
+}
+
+function StorageTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="rounded-md border border-line bg-elevated px-3 py-2 shadow-xl">
+      <p className="mb-1.5 font-mono text-[9px] text-subtle">{label}</p>
+
+      <div className="space-y-1">
+        {payload.map((entry) => (
+          <div
+            key={entry.dataKey}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="flex items-center gap-1.5 font-body text-[10px] text-mute">
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: entry.color }}
+              />
+              {entry.name === "read" ? "Read" : "Write"}
+            </span>
+            <span className="font-mono text-[10px] font-semibold text-fg">
+              {entry.value == null
+                ? "N/A"
+                : `${Number(entry.value).toFixed(2)} MB/s`}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Main Storage Component
+
 function Storage() {
   const [disk, setDisk] = useState(null);
   const [history, setHistory] = useState([]);
@@ -68,9 +189,7 @@ function Storage() {
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  // --------------------------------------------------
   // Fetch disk information
-  // --------------------------------------------------
 
   useEffect(() => {
     let active = true;
@@ -133,9 +252,7 @@ function Storage() {
     };
   }, []);
 
-  // --------------------------------------------------
   // Derived storage information
-  // --------------------------------------------------
 
   const drives = disk?.drives || [];
   const filesystems = disk?.filesystems || [];
@@ -172,9 +289,7 @@ function Storage() {
     };
   }, [drives, filesystems]);
 
-  // --------------------------------------------------
   // History ranges
-  // --------------------------------------------------
 
   const chartData = useMemo(() => {
     const limits = {
@@ -186,190 +301,183 @@ function Storage() {
     return history.slice(-limits[range]);
   }, [history, range]);
 
-  // --------------------------------------------------
   // UI
-  // --------------------------------------------------
 
   return (
-    <div className="w-full min-h-full bg-[#0c0c0d] text-[#f3efe8] p-5 lg:p-6 space-y-5">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
       {/* Header */}
-
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Storage</h1>
-          <p className="text-xs text-[#77777e] mt-1">
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-base font-semibold text-fg">
+              Storage
+            </h1>
+
+            <Status
+              active={!error}
+              label={error ? "Connection error" : "Live monitoring"}
+            />
+          </div>
+
+          <p className="mt-0.5 font-body text-[10px] text-mute">
             Physical drives, partitions and disk performance
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-[10px] text-[#77777e]">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                error ? "bg-red-400" : "bg-lime"
-              }`}
-            />
-            {error ? "Connection error" : "Live monitoring"}
-          </div>
-
-          <button
-            onClick={() => {
-              setLoading(true);
-              setError(null);
-              setHistory([]);
-              setDisk(null);
-            }}
-            className="p-2 rounded-lg border border-[#29292c] hover:bg-[#1b1b1d] transition-colors"
-            title="Refresh storage information"
-          >
-            <RefreshCw size={15} className="text-[#a1a1aa]" />
-          </button>
-        </div>
+        <button
+          onClick={() => {
+            setLoading(true);
+            setError(null);
+            setHistory([]);
+            setDisk(null);
+          }}
+          disabled={loading && !disk}
+          className="flex h-7 items-center gap-2 rounded-md border border-line bg-panel px-3 font-body text-[10px] font-medium text-mute transition-colors hover:border-line-hover hover:text-lime disabled:opacity-50"
+          title="Refresh storage information"
+        >
+          <RefreshCw
+            size={12}
+            className={loading && !disk ? "animate-spin" : ""}
+          />
+          Refresh
+        </button>
       </div>
 
       {/* Error */}
-
       {error && (
-        <div className="p-3 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-xs">
+        <div className="flex items-center gap-2 rounded-lg border border-orange/30 bg-orange/5 px-4 py-3 font-body text-[11px] text-orange">
+          <AlertTriangle size={13} />
           {error}
         </div>
       )}
 
       {/* Loading */}
+      {loading && !disk && <MainWireframe />}
 
-      {loading && !disk && (
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-gray-500">
-          Loading Storage information...
-        </div>
-      )}
-
-      {/* Overview Cards */}
-
+      {/* Content */}
       {disk && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {/* Overview Cards */}
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {/* Total Capacity */}
-
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[#85858b]">
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
                   Total Capacity
                 </span>
-                <HardDrive size={14} className="text-[#77777e]" />
+                <HardDrive size={14} className={TEXT.lime} />
               </div>
 
-              <div className="flex items-end justify-between mt-3">
-                <h2 className="text-xl font-semibold font-mono">
+              <div className="flex items-end justify-between gap-2">
+                <h2 className="truncate font-mono text-lg font-semibold tracking-tight text-fg">
                   {formatBytes(storage.total)}
                 </h2>
-                <span className="text-[9px] text-[#77777e]">
+                <span className="shrink-0 font-mono text-[9px] text-subtle">
                   {drives.length} physical drives
                 </span>
               </div>
 
-              <div className="h-1.5 bg-[#29292c] rounded-full mt-3 overflow-hidden">
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-elevated">
                 <div
-                  className="h-full bg-lime rounded-full"
+                  className="h-full rounded-full bg-lime transition-all duration-500"
                   style={{
-                    width: `${Math.min(storage.total ? (storage.used / storage.total) * 100 : 0, 100)}%`,
+                    width: `${Math.min(
+                      storage.total ? (storage.used / storage.total) * 100 : 0,
+                      100,
+                    )}%`,
                   }}
                 />
               </div>
 
-              <div className="flex justify-between mt-2 text-[9px] text-[#77777e]">
+              <div className="mt-2 flex justify-between font-mono text-[9px] text-subtle">
                 <span>Used {formatBytes(storage.used)}</span>
                 <span>Free {formatBytes(storage.available)}</span>
               </div>
             </div>
 
             {/* Space Used */}
-
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[#85858b]">
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
                   Space Utilized
                 </span>
-                <Database size={14} className="text-[#77777e]" />
+                <Database size={14} className={TEXT.cyan} />
               </div>
 
-              <h2 className="text-xl font-semibold font-mono mt-3">
+              <h2 className="truncate font-mono text-lg font-semibold tracking-tight text-fg">
                 {formatPercent(storage.usage)}
               </h2>
 
-              <div className="h-1.5 bg-[#29292c] rounded-full mt-3 overflow-hidden">
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-elevated">
                 <div
-                  className="h-full bg-[#f3efe8] rounded-full"
+                  className="h-full rounded-full bg-cyan transition-all duration-500"
                   style={{ width: `${Math.min(storage.usage, 100)}%` }}
                 />
               </div>
 
-              <div className="flex justify-between mt-2 text-[9px] text-[#77777e]">
+              <div className="mt-2 flex justify-between font-mono text-[9px] text-subtle">
                 <span>Across filesystems</span>
                 <span>{filesystems.length} mounted volumes</span>
               </div>
             </div>
 
             {/* Read Speed */}
-
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[#85858b]">
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
                   Disk Read Rate
                 </span>
-                <Download size={14} className="text-[#77777e]" />
+                <Download size={14} className={TEXT.lime} />
               </div>
 
-              <h2 className="text-xl font-semibold font-mono mt-3 text-lime">
+              <h2 className="truncate font-mono text-lg font-semibold tracking-tight text-lime">
                 {formatSpeed(activity.readBytesPerSec)}
               </h2>
 
-              <div className="flex justify-between mt-4 text-[9px] text-[#77777e]">
+              <div className="mt-2 flex justify-between font-mono text-[9px] text-subtle">
                 <span>Aggregate device reads</span>
                 <span>{formatSpeed(activity.readBytesPerSec)}</span>
               </div>
             </div>
 
             {/* Write Speed */}
-
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[#85858b]">
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
                   Disk Write Rate
                 </span>
-                <Upload size={14} className="text-[#77777e]" />
+                <Upload size={14} className={TEXT.violet} />
               </div>
 
-              <h2 className="text-xl font-semibold font-mono mt-3 text-[#f3efe8]">
+              <h2 className="truncate font-mono text-lg font-semibold tracking-tight text-fg">
                 {formatSpeed(activity.writeBytesPerSec)}
               </h2>
 
-              <div className="flex justify-between mt-4 text-[9px] text-[#77777e]">
+              <div className="mt-2 flex justify-between font-mono text-[9px] text-subtle">
                 <span>Aggregate device writes</span>
                 <span>{formatSpeed(activity.writeBytesPerSec)}</span>
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Physical Drives */}
-
-          <section className="bg-[#171719] border border-[#29292c] rounded-xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#29292c]">
-              <h3 className="text-sm font-semibold">Physical Drives</h3>
-              <span className="text-[10px] text-[#77777e]">
-                {drives.length} detected
-              </span>
-            </div>
-
+          <Panel
+            title="Physical Drives"
+            subtitle="Detected block storage hardware"
+            icon={HardDrive}
+            right={<Tag color="cyan">{drives.length} detected</Tag>}
+            bodyClassName="p-0"
+          >
             <div className="overflow-x-auto">
               <table className="w-full min-w-190 text-left">
                 <thead>
-                  <tr className="text-[9px] text-[#77777e] border-b border-[#29292c]">
-                    <th className="px-4 py-3 font-medium">Device</th>
-                    <th className="px-4 py-3 font-medium">Model</th>
-                    <th className="px-4 py-3 font-medium">Interface</th>
-                    <th className="px-4 py-3 font-medium">Capacity</th>
-                    <th className="px-4 py-3 font-medium">Temp</th>
-                    <th className="px-4 py-3 font-medium">SMART</th>
+                  <tr className="border-b border-line font-body text-[9px] text-subtle">
+                    <th className="px-4 py-2.5 font-medium">Device</th>
+                    <th className="px-4 py-2.5 font-medium">Model</th>
+                    <th className="px-4 py-2.5 font-medium">Interface</th>
+                    <th className="px-4 py-2.5 font-medium">Capacity</th>
+                    <th className="px-4 py-2.5 font-medium">Temp</th>
+                    <th className="px-4 py-2.5 font-medium">SMART</th>
                   </tr>
                 </thead>
 
@@ -380,41 +488,41 @@ function Storage() {
                     return (
                       <tr
                         key={drive.device || index}
-                        className="border-b last:border-0 border-[#29292c] hover:bg-[#1d1d20] transition-colors text-[10px]"
+                        className="border-b border-line/70 transition-colors last:border-0 hover:bg-white/2"
                       >
-                        <td className="px-4 py-3 font-mono text-lime">
+                        <td className="px-4 py-2.5 font-mono text-[9px] text-lime">
                           {drive.device || "Unknown"}
                         </td>
 
-                        <td className="px-4 py-3 text-[#dedee1]">
+                        <td className="px-4 py-2.5 font-body text-[10px] font-medium text-fg">
                           {drive.name || "Unknown"}
                         </td>
 
-                        <td className="px-4 py-3 text-[#a1a1aa]">
+                        <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                           {formatInterface(drive)}
                         </td>
 
-                        <td className="px-4 py-3 font-mono">
+                        <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                           {formatBytes(drive.size)}
                         </td>
 
-                        <td className="px-4 py-3 text-[#a1a1aa]">
+                        <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                           {Number.isFinite(drive.temperature)
                             ? `${drive.temperature}°C`
                             : "N/A"}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2.5">
                           <span
-                            className={`inline-flex items-center gap-1.5 ${
+                            className={`inline-flex items-center gap-1.5 font-body text-[10px] ${
                               health === "healthy"
                                 ? "text-lime"
                                 : health === "critical"
-                                  ? "text-red-400"
-                                  : "text-[#85858b]"
+                                  ? "text-orange"
+                                  : "text-subtle"
                             }`}
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                            <span className="size-1.5 rounded-full bg-current" />
                             {health === "healthy"
                               ? "Healthy"
                               : health === "critical"
@@ -430,7 +538,7 @@ function Storage() {
                     <tr>
                       <td
                         colSpan="6"
-                        className="p-6 text-center text-xs text-[#77777e]"
+                        className="p-6 text-center font-body text-[10px] text-subtle"
                       >
                         No physical drives detected.
                       </td>
@@ -439,31 +547,27 @@ function Storage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </Panel>
 
           {/* Partitions */}
-
-          <section className="bg-[#171719] border border-[#29292c] rounded-xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#29292c]">
-              <h3 className="text-sm font-semibold">
-                Partitions & Mount Points
-              </h3>
-              <span className="text-[10px] text-[#77777e]">
-                {filesystems.length} filesystems
-              </span>
-            </div>
-
+          <Panel
+            title="Partitions & Mount Points"
+            subtitle="Mounted volumes and filesystem capacity"
+            icon={Database}
+            right={<Tag color="cyan">{filesystems.length} filesystems</Tag>}
+            bodyClassName="p-0"
+          >
             <div className="overflow-x-auto">
               <table className="w-full min-w-190 text-left">
                 <thead>
-                  <tr className="text-[9px] text-[#77777e] border-b border-[#29292c]">
-                    <th className="px-4 py-3 font-medium">Mount Point</th>
-                    <th className="px-4 py-3 font-medium">Partition</th>
-                    <th className="px-4 py-3 font-medium">Filesystem</th>
-                    <th className="px-4 py-3 font-medium">Used</th>
-                    <th className="px-4 py-3 font-medium">Available</th>
-                    <th className="px-4 py-3 font-medium">Size</th>
-                    <th className="px-4 py-3 font-medium">Utilization</th>
+                  <tr className="border-b border-line font-body text-[9px] text-subtle">
+                    <th className="px-4 py-2.5 font-medium">Mount Point</th>
+                    <th className="px-4 py-2.5 font-medium">Partition</th>
+                    <th className="px-4 py-2.5 font-medium">Filesystem</th>
+                    <th className="px-4 py-2.5 font-medium">Used</th>
+                    <th className="px-4 py-2.5 font-medium">Available</th>
+                    <th className="px-4 py-2.5 font-medium">Size</th>
+                    <th className="px-4 py-2.5 font-medium">Utilization</th>
                   </tr>
                 </thead>
 
@@ -471,41 +575,41 @@ function Storage() {
                   {filesystems.map((fs, index) => (
                     <tr
                       key={`${fs.mount}-${index}`}
-                      className="border-b last:border-0 border-[#29292c] hover:bg-[#1d1d20] transition-colors text-[10px]"
+                      className="border-b border-line/70 transition-colors last:border-0 hover:bg-white/2"
                     >
-                      <td className="px-4 py-3 font-mono text-lime">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-lime">
                         {fs.mount}
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[#a1a1aa]">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                         {fs.fs}
                       </td>
 
-                      <td className="px-4 py-3 text-[#a1a1aa]">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                         {fs.type} · {fs.readOnly ? "RO" : "RW"}
                       </td>
 
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                         {formatBytes(fs.used)}
                       </td>
 
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                         {formatBytes(fs.available)}
                       </td>
 
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                         {formatBytes(fs.size)}
                       </td>
 
-                      <td className="px-4 py-3 min-w-32.5">
+                      <td className="min-w-32.5 px-4 py-2.5">
                         <div className="flex items-center gap-2">
-                          <div className="w-16 h-1.5 bg-[#303034] rounded-full overflow-hidden">
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-elevated">
                             <div
                               className={`h-full rounded-full ${
                                 fs.usePercent >= 90
-                                  ? "bg-red-400"
+                                  ? "bg-orange"
                                   : fs.usePercent >= 75
-                                    ? "bg-orange-400"
+                                    ? "bg-cyan"
                                     : "bg-lime"
                               }`}
                               style={{
@@ -514,7 +618,7 @@ function Storage() {
                             />
                           </div>
 
-                          <span className="font-mono text-[#a1a1aa]">
+                          <span className="font-mono text-[9px] text-mute">
                             {formatPercent(fs.usePercent)}
                           </span>
                         </div>
@@ -526,7 +630,7 @@ function Storage() {
                     <tr>
                       <td
                         colSpan="7"
-                        className="p-6 text-center text-xs text-[#77777e]"
+                        className="p-6 text-center font-body text-[10px] text-subtle"
                       >
                         No mounted filesystems found.
                       </td>
@@ -535,48 +639,53 @@ function Storage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </Panel>
 
           {/* Disk I/O History */}
-
-          <section className="bg-[#171719] border border-[#29292c] rounded-xl p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div>
-                <h3 className="text-sm font-semibold">
-                  Disk I/O Throughput History
-                </h3>
-                <p className="text-[10px] text-[#77777e] mt-1">
-                  Aggregate read/write throughput over time
-                </p>
+          <Panel
+            title="Disk I/O Throughput History"
+            subtitle="Aggregate read/write throughput over time"
+            icon={Activity}
+            right={
+              <div className="flex rounded-md border border-line bg-elevated p-0.5">
+                {["1m", "5m", "15m"].map((item) => (
+                  <button
+                    key={item}
+                    onClick={() => setRange(item)}
+                    className={`rounded px-2.5 py-1 font-mono text-[9px] transition ${
+                      range === item
+                        ? "bg-lime font-semibold text-bg"
+                        : "text-mute hover:text-fg"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ))}
               </div>
-
-              <div className="flex items-center gap-4 text-[10px]">
-                <span className="flex items-center gap-1.5 text-[#a1a1aa]">
-                  <span className="w-2 h-2 rounded-sm bg-lime" />
+            }
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-4">
+                <span className="flex items-center gap-1.5 font-body text-[10px] text-mute">
+                  <span
+                    className="h-2 w-2 rounded-sm"
+                    style={{ backgroundColor: "#c8ff3d" }}
+                  />
                   Read
                 </span>
 
-                <span className="flex items-center gap-1.5 text-[#a1a1aa]">
-                  <span className="w-2 h-2 rounded-sm bg-[#60a5fa]" />
+                <span className="flex items-center gap-1.5 font-body text-[10px] text-mute">
+                  <span
+                    className="h-2 w-2 rounded-sm"
+                    style={{ backgroundColor: "#60a5fa" }}
+                  />
                   Write
                 </span>
-
-                <div className="flex bg-[#101012] border border-[#29292c] rounded-md p-0.5">
-                  {["1m", "5m", "15m"].map((item) => (
-                    <button
-                      key={item}
-                      onClick={() => setRange(item)}
-                      className={`px-2.5 py-1 rounded text-[9px] transition-colors ${
-                        range === item
-                          ? "bg-[#29292c] text-lime"
-                          : "text-[#77777e] hover:text-white"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
               </div>
+
+              <span className="font-mono text-[9px] text-subtle">
+                {chartData.length} samples
+              </span>
             </div>
 
             <div className="h-65 w-full">
@@ -632,21 +741,21 @@ function Storage() {
                     </defs>
 
                     <CartesianGrid
-                      stroke="#29292c"
+                      stroke="#ffffff0c"
                       strokeDasharray="3 4"
                       vertical={false}
                     />
 
                     <XAxis
                       dataKey="time"
-                      tick={{ fill: "#77777e", fontSize: 9 }}
-                      axisLine={{ stroke: "#29292c" }}
+                      tick={{ fill: "#777", fontSize: 9 }}
+                      axisLine={false}
                       tickLine={false}
                       minTickGap={30}
                     />
 
                     <YAxis
-                      tick={{ fill: "#77777e", fontSize: 9 }}
+                      tick={{ fill: "#777", fontSize: 9 }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(value) => `${value.toFixed(0)}`}
@@ -655,24 +764,12 @@ function Storage() {
                         value: "MB/s",
                         angle: -90,
                         position: "insideLeft",
-                        fill: "#77777e",
+                        fill: "#777",
                         fontSize: 9,
                       }}
                     />
 
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#101012",
-                        border: "1px solid #38383d",
-                        borderRadius: "8px",
-                        fontSize: "10px",
-                      }}
-                      labelStyle={{ color: "#a1a1aa" }}
-                      formatter={(value, name) => [
-                        value == null ? "N/A" : `${value.toFixed(2)} MB/s`,
-                        name === "read" ? "Read" : "Write",
-                      ]}
-                    />
+                    <Tooltip content={<StorageTooltip />} />
 
                     <Area
                       type="monotone"
@@ -698,71 +795,77 @@ function Storage() {
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center gap-2 text-[#77777e]">
-                  <Activity size={22} />
-                  <span className="text-xs">
-                    Collecting disk performance data...
-                  </span>
+                <div className="flex h-full flex-col items-center justify-center gap-2 font-body text-[10px] text-subtle">
+                  <Activity size={20} className="text-subtle" />
+                  <span>Collecting disk performance data...</span>
                 </div>
               )}
             </div>
-          </section>
+          </Panel>
 
           {/* Additional Statistics */}
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-3">
-              <div className="flex items-center gap-2 text-[#77777e] text-[10px]">
-                <Activity size={13} />
-                Read IOPS
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
+                  Read IOPS
+                </span>
+                <Activity size={14} className={TEXT.lime} />
               </div>
-              <p className="font-mono text-sm mt-2">
+              <p className="mt-3 font-mono text-lg font-semibold tracking-tight text-fg">
                 {Number.isFinite(activity.readIOPS)
                   ? activity.readIOPS.toFixed(0)
                   : "N/A"}
               </p>
             </div>
 
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-3">
-              <div className="flex items-center gap-2 text-[#77777e] text-[10px]">
-                <Activity size={13} />
-                Write IOPS
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
+                  Write IOPS
+                </span>
+                <Activity size={14} className={TEXT.cyan} />
               </div>
-              <p className="font-mono text-sm mt-2">
+              <p className="mt-3 font-mono text-lg font-semibold tracking-tight text-fg">
                 {Number.isFinite(activity.writeIOPS)
                   ? activity.writeIOPS.toFixed(0)
                   : "N/A"}
               </p>
             </div>
 
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-3">
-              <div className="flex items-center gap-2 text-[#77777e] text-[10px]">
-                <Gauge size={13} />
-                Disk Busy
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
+                  Disk Busy
+                </span>
+                <Gauge size={14} className={TEXT.orange} />
               </div>
-              <p className="font-mono text-sm mt-2">
+              <p className="mt-3 font-mono text-lg font-semibold tracking-tight text-fg">
                 {formatPercent(activity.busyPercent)}
               </p>
             </div>
 
-            <div className="bg-[#171719] border border-[#29292c] rounded-xl p-3">
-              <div className="flex items-center gap-2 text-[#77777e] text-[10px]">
-                <HardDrive size={13} />
-                Detected Devices
+            <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-[11px] font-medium text-mute">
+                  Detected Devices
+                </span>
+                <HardDrive size={14} className={TEXT.violet} />
               </div>
-              <p className="font-mono text-sm mt-2">{devices.length}</p>
+              <p className="mt-3 font-mono text-lg font-semibold tracking-tight text-fg">
+                {devices.length}
+              </p>
             </div>
-          </div>
+          </section>
 
           {/* Footer */}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[9px] text-[#626269] pb-2">
-            <span className="flex items-center gap-1.5">
-              <CircleHelp size={11} />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3">
+            <div className="flex items-center gap-2 font-body text-[10px] text-subtle">
+              <CircleHelp size={12} className="text-lime" />
               Disk statistics provided by systeminformation
-            </span>
+            </div>
 
-            <span>
+            <span className="font-mono text-[9px] text-subtle">
               {lastUpdated
                 ? `Last updated ${lastUpdated.toLocaleTimeString()}`
                 : "Waiting for data"}

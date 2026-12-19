@@ -20,6 +20,7 @@ import {
   HardDrive,
   CircuitBoard,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
 // --------------------------------------------------
 // Helpers
@@ -448,14 +449,7 @@ function Audio() {
   // ------------------------------------------------
 
   if (loading && !data) {
-    return (
-      <div className="flex h-full min-h-0 items-center justify-center">
-        <div className="flex items-center gap-2 font-body text-xs text-mute">
-          <RefreshCw size={13} className="animate-spin text-lime" />
-          Loading audio information...
-        </div>
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   // ------------------------------------------------
@@ -526,56 +520,6 @@ function Audio() {
           {error}
         </div>
       )}
-
-      {/* Audio Backend Overview */}
-
-      <section className="relative overflow-hidden rounded-lg border border-line bg-panel p-4">
-        <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-cyan/5 blur-3xl" />
-
-        <div className="relative flex flex-wrap items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-cyan/20 bg-cyan/5 text-cyan">
-            <AudioLines size={27} strokeWidth={1.5} />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="font-body text-[9px] uppercase tracking-[0.18em] text-subtle">
-              Audio System
-            </p>
-
-            <h2 className="mt-1 font-display text-xl font-semibold text-fg">
-              {data?.source === "pactl"
-                ? "PulseAudio / PipeWire"
-                : "System Audio"}
-            </h2>
-
-            <p className="mt-1 font-body text-[10px] text-mute">
-              Audio devices and sound subsystem information
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Tag color="cyan">
-                {show(data?.source, "Unknown").toUpperCase()}
-              </Tag>
-
-              <Tag color={data?.available ? "lime" : "orange"}>
-                {data?.available ? "AUDIO DETECTED" : "NO DEVICES"}
-              </Tag>
-            </div>
-          </div>
-
-          <div className="min-w-32.5 border-l border-line pl-4">
-            <p className="font-body text-[9px] text-subtle">Audio Devices</p>
-
-            <p className="mt-1 font-mono text-2xl font-semibold text-cyan">
-              {show(summary.total, 0)}
-            </p>
-
-            <p className="mt-1 font-body text-[9px] text-mute">
-              Detected devices
-            </p>
-          </div>
-        </div>
-      </section>
 
       {/* Metrics */}
 

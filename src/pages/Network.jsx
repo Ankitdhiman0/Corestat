@@ -20,23 +20,27 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
+
+// Constants & Helpers
 
 const POLL_MS = 1000;
 
 const COLORS = {
   green: "text-lime",
-  orange: "text-orange-400",
-  purple: "text-purple-400",
-  blue: "text-sky-400",
+  orange: "text-orange",
+  purple: "text-violet",
+  blue: "text-cyan",
 };
 
 // Explicit classes so Tailwind can see them (no string replacement)
 const BAR_COLORS = {
   green: "bg-lime",
-  orange: "bg-orange-400",
+  orange: "bg-orange",
 };
 
-const cardClass = "rounded-2xl border border-white/[0.07] bg-[#111113]";
+const cardClass =
+  "min-w-0 rounded-lg border border-line bg-panel transition-colors hover:border-line-hover";
 
 const isNum = (v) =>
   v !== null && v !== undefined && Number.isFinite(Number(v));
@@ -97,20 +101,67 @@ const protoOf = (protocol = "") => {
   return p;
 };
 
-/* ----------------------------- Small components ---------------------------- */
+function Status({ active, label }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-body text-[10px]">
+      <span
+        className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-orange"}`}
+      />
+
+      <span className={active ? "text-lime" : "text-orange"}>{label}</span>
+    </span>
+  );
+}
+
+function Tag({ children, color = "lime" }) {
+  const styles = {
+    lime: "border-lime/20 bg-lime/5 text-lime",
+    cyan: "border-cyan/20 bg-cyan/5 text-cyan",
+    violet: "border-violet/20 bg-violet/5 text-violet",
+    orange: "border-orange/20 bg-orange/5 text-orange",
+    neutral: "border-line bg-elevated text-mute",
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-1 font-mono text-[9px] ${
+        styles[color] || styles.neutral
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function EmptyState({ children }) {
+  return (
+    <div className="rounded-md border border-dashed border-line p-4 text-center font-body text-[10px] text-subtle">
+      {children}
+    </div>
+  );
+}
 
 function SectionHeader({ icon: Icon, title, description, right }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-white">{title}</h2>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {Icon && (
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-elevated text-mute">
+            <Icon size={14} />
+          </div>
+        )}
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-sm font-semibold text-fg">
+            {title}
+          </h2>
           {description && (
-            <p className="mt-0.5 text-xs text-white/35">{description}</p>
+            <p className="mt-0.5 truncate font-body text-[10px] text-mute">
+              {description}
+            </p>
           )}
         </div>
       </div>
-      {right}
+      {right && <div className="shrink-0">{right}</div>}
     </div>
   );
 }
@@ -120,39 +171,39 @@ function MetricCard({
   label,
   value,
   subtitle,
-  color = "text-white",
+  color = "text-fg",
   iconColor = "text-lime",
 }) {
   return (
-    <div
-      className={`${cardClass} p-5 transition-colors hover:border-white/[0.14]`}
-    >
-      <div className="mb-4 flex items-center justify-between">
-        <span className="text-xs font-medium tracking-wide text-white/45">
+    <div className={`${cardClass} p-3`}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="font-body text-[11px] font-medium text-mute">
           {label}
         </span>
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5">
-          <Icon size={18} className={iconColor} />
-        </div>
+        {Icon && <Icon size={14} className={iconColor} />}
       </div>
       <div
-        className={`wrap-break-word text-2xl font-semibold tracking-tight ${color}`}
+        className={`truncate font-mono text-lg font-semibold tracking-tight ${color}`}
       >
         {value}
       </div>
-      {subtitle && <p className="mt-2 text-xs text-white/35">{subtitle}</p>}
+      {subtitle && (
+        <p className="mt-2 truncate font-mono text-[9px] text-subtle">
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }
 
 function InfoItem({ label, value, mono = false }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[11px] uppercase tracking-wider text-white/35">
-        {label}
-      </span>
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="font-body text-[9px] text-subtle">{label}</span>
       <span
-        className={`break-all text-sm text-white/85 ${mono ? "font-mono text-xs" : "font-medium"}`}
+        className={`wrap-break-word text-fg ${
+          mono ? "font-mono text-[9px]" : "font-body text-[10px] font-medium"
+        }`}
       >
         {value === null || value === undefined || value === ""
           ? "Unavailable"
@@ -165,16 +216,14 @@ function InfoItem({ label, value, mono = false }) {
 function StatusBadge({ status }) {
   const up = status?.toLowerCase() === "up";
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-        up ? "bg-lime/10 text-lime" : "bg-white/6 text-white/45"
-      }`}
-    >
+    <Tag color={up ? "lime" : "neutral"}>
       <span
-        className={`h-1.5 w-1.5 rounded-full ${up ? "bg-lime" : "bg-white/30"}`}
+        className={`mr-1.5 size-1.5 rounded-full ${
+          up ? "bg-lime" : "bg-subtle"
+        }`}
       />
       {status || "Unknown"}
-    </span>
+    </Tag>
   );
 }
 
@@ -182,16 +231,16 @@ function TrafficBar({ label, value, total, icon: Icon, textColor, barColor }) {
   const percentage = total > 0 ? (value / total) * 100 : 0;
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-white/70">
-          <Icon size={15} className={textColor} />
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 font-body text-[10px] text-mute">
+          <Icon size={13} className={textColor} />
           {label}
         </div>
-        <span className="font-mono text-xs text-white/70">
+        <span className="font-mono text-[9px] text-fg">
           {formatBytes(value)}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/6">
+      <div className="h-2 overflow-hidden rounded-full bg-elevated">
         <div
           className={`h-full rounded-full transition-all duration-500 ${barColor}`}
           style={{ width: `${Math.min(percentage, 100)}%` }}
@@ -211,43 +260,43 @@ function SpeedCard({
   tint,
 }) {
   const t = {
-    green: { text: "text-lime", bg: "bg-lime/10", arrow: "text-lime/40" },
+    green: { text: "text-lime", bg: "bg-lime/5", arrow: "text-lime" },
     orange: {
-      text: "text-orange-400",
-      bg: "bg-orange-400/10",
-      arrow: "text-orange-400/40",
+      text: "text-orange",
+      bg: "bg-orange/5",
+      arrow: "text-orange",
     },
   }[tint];
 
   return (
-    <div className={`${cardClass} p-5`}>
-      <div className="mb-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+    <div className={`${cardClass} p-4`}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div
-            className={`flex h-10 w-10 items-center justify-center rounded-xl ${t.bg}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${t.bg}`}
           >
-            <Icon size={20} className={t.text} />
+            <Icon size={19} className={t.text} />
           </div>
-          <div>
-            <p className="text-xs text-white/45">{label}</p>
-            <p className={`mt-1 text-2xl font-semibold ${t.text}`}>
+          <div className="min-w-0">
+            <p className="font-body text-[10px] text-mute">{label}</p>
+            <p
+              className={`mt-0.5 truncate font-mono text-xl font-semibold tracking-tight ${t.text}`}
+            >
               {formatSpeed(speed)}
             </p>
           </div>
         </div>
-        <Arrow size={20} className={t.arrow} />
+        <Arrow size={17} className={`shrink-0 opacity-60 ${t.arrow}`} />
       </div>
-      <div className="flex justify-between border-t border-white/6 pt-4">
-        <span className="text-xs text-white/40">{totalLabel}</span>
-        <span className="font-mono text-sm text-white/80">
+      <div className="flex items-center justify-between border-t border-line pt-3">
+        <span className="font-body text-[10px] text-mute">{totalLabel}</span>
+        <span className="font-mono text-[10px] font-medium text-fg">
           {formatBytes(total)}
         </span>
       </div>
     </div>
   );
 }
-
-/* --------------------------------- Page ----------------------------------- */
 
 function Network() {
   const [data, setData] = useState(null);
@@ -341,34 +390,79 @@ function Network() {
 
   const totalBytes = (totalTraffic.rxBytes || 0) + (totalTraffic.txBytes || 0);
 
+  // Loading State
+
   if (loading && !data) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center text-sm text-gray-500">
-        Loading Network information...
-      </div>
-    );
+    return <MainWireframe />;
   }
+
+  // Error State
 
   if (error && !data) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-        <AlertTriangle size={32} className="text-orange-400" />
-        <p className="text-sm text-white/60">{error}</p>
-        <button
-          onClick={() => fetchNetwork()}
-          className="rounded-xl bg-lime px-5 py-2.5 text-sm font-semibold text-black transition hover:opacity-90"
-        >
-          Retry
-        </button>
+      <div className="flex h-full min-h-0 items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-lg border border-line bg-panel p-6 text-center">
+          <AlertTriangle size={22} className="mx-auto text-orange" />
+
+          <h2 className="mt-3 font-display text-sm font-semibold text-fg">
+            Network information unavailable
+          </h2>
+
+          <p className="mt-2 font-body text-[11px] text-mute">{error}</p>
+
+          <button
+            onClick={() => fetchNetwork()}
+            className="mt-5 inline-flex items-center gap-2 rounded-md bg-lime px-4 py-2 font-body text-[11px] font-semibold text-bg transition-opacity hover:opacity-90"
+          >
+            <RefreshCw size={12} />
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 p-5 text-white">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-base font-semibold text-fg">
+              Network
+            </h1>
+
+            <Status active={!error} label={error ? "Issue" : "LIVE"} />
+          </div>
+
+          <p className="mt-0.5 font-body text-[10px] text-mute">
+            Current network connection, interfaces, traffic and connectivity.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="hidden text-right sm:block">
+            <p className="font-body text-[9px] text-subtle">Last Updated</p>
+            <p className="mt-0.5 font-mono text-[9px] text-mute">
+              {formatTime(lastUpdated)}
+            </p>
+          </div>
+          <button
+            onClick={() => fetchNetwork()}
+            disabled={loading}
+            className="flex h-7 items-center gap-2 rounded-md border border-line bg-panel px-3 font-body text-[10px] font-medium text-mute transition-colors hover:border-line-hover hover:text-lime disabled:opacity-50"
+            title="Refresh network data"
+          >
+            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Error Banner */}
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-orange-400/20 bg-orange-400/5 p-3 text-xs text-orange-300">
-          <AlertTriangle size={15} />
+        <div className="flex items-center gap-2 rounded-lg border border-orange/30 bg-orange/5 px-4 py-3 font-body text-[11px] text-orange">
+          <AlertTriangle size={13} />
           {error} Showing the last successfully retrieved data.
         </div>
       )}
@@ -378,34 +472,16 @@ function Network() {
         <SectionHeader
           title="Network Overview"
           description="Current network connection and system connectivity"
-          right={
-            <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="text-[10px] uppercase tracking-wider text-white/35">
-                  Last Updated
-                </p>
-                <p className="mt-1 font-mono text-xs text-white/65">
-                  {formatTime(lastUpdated)}
-                </p>
-              </div>
-              <button
-                onClick={() => fetchNetwork()}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/4 text-white/60 transition hover:border-lime/30 hover:text-lime"
-                title="Refresh network data"
-              >
-                <RefreshCw size={16} />
-              </button>
-            </div>
-          }
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             icon={Wifi}
             label="Active Interfaces"
             value={activeInterfaces.length}
             subtitle={`${interfaces.length} total interfaces detected`}
             color={COLORS.green}
+            iconColor={COLORS.green}
           />
           <MetricCard
             icon={NetworkIcon}
@@ -437,15 +513,10 @@ function Network() {
           icon={Activity}
           title="Live Network Traffic"
           description="Current download and upload activity"
-          right={
-            <span className="flex items-center gap-1.5 text-[10px] text-lime">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-lime" />
-              LIVE
-            </span>
-          }
+          right={<Status active label="LIVE" />}
         />
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <SpeedCard
             icon={ArrowDownToLine}
             arrow={ArrowDown}
@@ -466,35 +537,47 @@ function Network() {
           />
         </div>
 
-        <div className={`${cardClass} mt-4 p-5`}>
-          <h3 className="mb-5 text-sm font-medium text-white/80">
-            Data Transfer Distribution
-          </h3>
-
-          <div className="space-y-5">
-            <TrafficBar
-              label="Downloaded"
-              value={totalTraffic.rxBytes || 0}
-              total={totalBytes}
-              icon={ArrowDownToLine}
-              textColor="text-lime"
-              barColor={BAR_COLORS.green}
-            />
-            <TrafficBar
-              label="Uploaded"
-              value={totalTraffic.txBytes || 0}
-              total={totalBytes}
-              icon={ArrowUpFromLine}
-              textColor="text-orange-400"
-              barColor={BAR_COLORS.orange}
-            />
+        <div className={`${cardClass} mt-3 overflow-hidden`}>
+          <div className="border-b border-line px-4 py-3">
+            <h3 className="font-display text-sm font-semibold text-fg">
+              Data Transfer Distribution
+            </h3>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/6 pt-5 sm:grid-cols-4">
-            <InfoItem label="RX Errors" value={totalTraffic.rxErrors} />
-            <InfoItem label="TX Errors" value={totalTraffic.txErrors} />
-            <InfoItem label="RX Dropped" value={totalTraffic.rxDropped} />
-            <InfoItem label="TX Dropped" value={totalTraffic.txDropped} />
+          <div className="p-4">
+            <div className="space-y-4">
+              <TrafficBar
+                label="Downloaded"
+                value={totalTraffic.rxBytes || 0}
+                total={totalBytes}
+                icon={ArrowDownToLine}
+                textColor="text-lime"
+                barColor={BAR_COLORS.green}
+              />
+              <TrafficBar
+                label="Uploaded"
+                value={totalTraffic.txBytes || 0}
+                total={totalBytes}
+                icon={ArrowUpFromLine}
+                textColor="text-orange"
+                barColor={BAR_COLORS.orange}
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-4">
+              <InfoItem label="RX Errors" value={totalTraffic.rxErrors} mono />
+              <InfoItem label="TX Errors" value={totalTraffic.txErrors} mono />
+              <InfoItem
+                label="RX Dropped"
+                value={totalTraffic.rxDropped}
+                mono
+              />
+              <InfoItem
+                label="TX Dropped"
+                value={totalTraffic.txDropped}
+                mono
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -507,7 +590,7 @@ function Network() {
           description="Breakdown of current TCP and UDP connections"
         />
 
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <MetricCard
             icon={Globe}
             label="Total"
@@ -536,32 +619,36 @@ function Network() {
           />
         </div>
 
-        <div className={`${cardClass} mt-4 p-5`}>
-          <h3 className="mb-4 text-sm font-medium text-white/80">
-            Connections by State
-          </h3>
+        <div className={`${cardClass} mt-3 overflow-hidden`}>
+          <div className="border-b border-line px-4 py-3">
+            <h3 className="font-display text-sm font-semibold text-fg">
+              Connections by State
+            </h3>
+          </div>
 
-          {stateOptions.length === 0 ? (
-            <p className="text-xs text-white/35">No connection state data.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {Object.entries(connectionSummary.byState).map(
-                ([state, count]) => (
-                  <div
-                    key={state}
-                    className="rounded-xl border border-white/6 bg-white/2 p-4"
-                  >
-                    <p className="truncate text-[10px] uppercase tracking-wider text-white/40">
-                      {state.replaceAll("_", " ")}
-                    </p>
-                    <p className="mt-2 text-2xl font-semibold text-white">
-                      {count}
-                    </p>
-                  </div>
-                ),
-              )}
-            </div>
-          )}
+          <div className="p-4">
+            {stateOptions.length === 0 ? (
+              <EmptyState>No connection state data.</EmptyState>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {Object.entries(connectionSummary.byState).map(
+                  ([state, count]) => (
+                    <div
+                      key={state}
+                      className="rounded-md border border-line bg-elevated p-3"
+                    >
+                      <p className="truncate font-body text-[9px] uppercase tracking-wider text-subtle">
+                        {state.replaceAll("_", " ")}
+                      </p>
+                      <p className="mt-1.5 font-mono text-lg font-semibold text-fg">
+                        {count}
+                      </p>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -571,6 +658,7 @@ function Network() {
           icon={EthernetPort}
           title="Network Interfaces"
           description={`${interfaces.length} interfaces detected on this system`}
+          right={<Tag color="cyan">{interfaces.length} interfaces</Tag>}
         />
 
         <div className="space-y-3">
@@ -588,54 +676,47 @@ function Network() {
             );
 
             return (
-              <div
-                key={key}
-                className={`${cardClass} overflow-hidden transition-colors hover:border-white/12`}
-              >
+              <div key={key} className={`${cardClass} overflow-hidden`}>
                 <button
                   onClick={() => setExpandedInterface(isExpanded ? null : key)}
-                  className="flex w-full flex-wrap items-center justify-between gap-4 p-5 text-left"
+                  className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-white/2"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-elevated">
                       {iface.type === "wireless" ? (
-                        <Wifi size={20} className="text-lime" />
+                        <Wifi size={17} className="text-lime" />
                       ) : iface.type === "wired" ? (
-                        <Cable size={20} className="text-sky-400" />
+                        <Cable size={17} className="text-cyan" />
                       ) : (
-                        <Monitor size={20} className="text-purple-400" />
+                        <Monitor size={17} className="text-violet" />
                       )}
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-semibold text-white">
+                        <h3 className="truncate font-display text-[11px] font-semibold text-fg">
                           {iface.ifaceName || iface.iface}
                         </h3>
-                        {iface.default && (
-                          <span className="rounded-full bg-lime/10 px-2 py-0.5 text-[9px] font-semibold text-lime">
-                            DEFAULT
-                          </span>
-                        )}
+                        {iface.default && <Tag color="lime">DEFAULT</Tag>}
                       </div>
-                      <p className="mt-1 text-xs text-white/35">
+                      <p className="mt-0.5 truncate font-mono text-[9px] text-subtle">
                         {formatInterfaceType(iface.type)} ·{" "}
                         {iface.mac || "No MAC address"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     <StatusBadge status={iface.operstate} />
                     {isExpanded ? (
-                      <ChevronUp size={17} className="text-white/40" />
+                      <ChevronUp size={15} className="text-mute" />
                     ) : (
-                      <ChevronDown size={17} className="text-white/40" />
+                      <ChevronDown size={15} className="text-mute" />
                     )}
                   </div>
                 </button>
 
-                <div className="grid grid-cols-1 gap-4 border-t border-white/6 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 border-t border-line px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
                   <InfoItem
                     label="IPv4 Address"
                     value={iface.ip4 || "—"}
@@ -650,16 +731,17 @@ function Network() {
                   <InfoItem
                     label="MTU"
                     value={formatValue(iface.mtu, " bytes")}
+                    mono
                   />
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-white/6 bg-white/1.5 p-5">
-                    <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-white/50">
+                  <div className="border-t border-line bg-elevated p-4">
+                    <h4 className="mb-3 font-display text-[11px] font-semibold text-fg">
                       Interface Details
                     </h4>
 
-                    <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                       <InfoItem
                         label="Interface Name"
                         value={iface.ifaceName}
@@ -690,6 +772,7 @@ function Network() {
                             ? `${iface.speed} Mbps`
                             : "Unavailable"
                         }
+                        mono
                       />
                       <InfoItem label="Duplex" value={iface.duplex} />
                       <InfoItem
@@ -714,46 +797,55 @@ function Network() {
 
                     {interfaceTraffic && (
                       <>
-                        <h4 className="mb-4 mt-7 text-xs font-semibold uppercase tracking-wider text-white/50">
+                        <h4 className="mb-3 mt-5 border-t border-line pt-4 font-display text-[11px] font-semibold text-fg">
                           Interface Traffic
                         </h4>
 
-                        <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                           <InfoItem
                             label="Received"
                             value={formatBytes(interfaceTraffic.rxBytes)}
+                            mono
                           />
                           <InfoItem
                             label="Transmitted"
                             value={formatBytes(interfaceTraffic.txBytes)}
+                            mono
                           />
                           <InfoItem
                             label="Download Speed"
                             value={formatSpeed(interfaceTraffic.rxBytesPerSec)}
+                            mono
                           />
                           <InfoItem
                             label="Upload Speed"
                             value={formatSpeed(interfaceTraffic.txBytesPerSec)}
+                            mono
                           />
                           <InfoItem
                             label="RX Errors"
                             value={interfaceTraffic.rxErrors}
+                            mono
                           />
                           <InfoItem
                             label="TX Errors"
                             value={interfaceTraffic.txErrors}
+                            mono
                           />
                           <InfoItem
                             label="RX Dropped"
                             value={interfaceTraffic.rxDropped}
+                            mono
                           />
                           <InfoItem
                             label="TX Dropped"
                             value={interfaceTraffic.txDropped}
+                            mono
                           />
                           <InfoItem
                             label="Sample Duration"
                             value={`${interfaceTraffic.sampleMs ?? 0} ms`}
+                            mono
                           />
                         </div>
                       </>
@@ -775,54 +867,54 @@ function Network() {
         />
 
         {wifi.length === 0 ? (
-          <div className={`${cardClass} p-8 text-center`}>
-            <Wifi size={28} className="mx-auto mb-3 text-white/25" />
-            <p className="text-sm text-white/60">
-              No Wi-Fi information available
-            </p>
-          </div>
+          <EmptyState>
+            <Wifi size={20} className="mx-auto mb-2 text-subtle" />
+            No Wi-Fi information available
+          </EmptyState>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {wifi.map((network, index) => {
               const quality = Math.max(0, Math.min(100, network.quality || 0));
               return (
                 <div
                   key={`${network.ssid}-${index}`}
-                  className={`${cardClass} p-5`}
+                  className={`${cardClass} p-4`}
                 >
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/10">
-                        <Wifi size={23} className="text-lime" />
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-lime/5">
+                        <Wifi size={19} className="text-lime" />
                       </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-display text-sm font-semibold text-fg">
                           {network.ssid || "Unknown Network"}
                         </h3>
-                        <p className="mt-1 text-xs text-white/40">
+                        <p className="mt-0.5 truncate font-body text-[10px] text-mute">
                           {network.security || "Unknown security"}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-2xl font-semibold text-lime">
+                      <p className="font-mono text-2xl font-semibold text-lime">
                         {quality}%
                       </p>
-                      <p className="text-[10px] uppercase tracking-wider text-white/35">
+                      <p className="font-body text-[9px] text-subtle">
                         Signal Quality
                       </p>
                     </div>
                   </div>
 
-                  <div className="mb-6">
-                    <div className="mb-2 flex justify-between text-xs">
-                      <span className="text-white/40">Signal Strength</span>
-                      <span className="font-mono text-white/70">
+                  <div className="mb-4">
+                    <div className="mb-1.5 flex justify-between">
+                      <span className="font-body text-[10px] text-mute">
+                        Signal Strength
+                      </span>
+                      <span className="font-mono text-[9px] text-fg">
                         {formatValue(network.signalLevel, " dBm")}
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/6">
+                    <div className="h-2 overflow-hidden rounded-full bg-elevated">
                       <div
                         className="h-full rounded-full bg-lime transition-all duration-500"
                         style={{ width: `${quality}%` }}
@@ -830,18 +922,20 @@ function Network() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-5 border-t border-white/6 pt-5 sm:grid-cols-3 lg:grid-cols-6">
+                  <div className="grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-6">
                     <InfoItem label="SSID" value={network.ssid} />
                     <InfoItem label="BSSID" value={network.bssid} mono />
                     <InfoItem label="Security" value={network.security} />
-                    <InfoItem label="Channel" value={network.channel} />
+                    <InfoItem label="Channel" value={network.channel} mono />
                     <InfoItem
                       label="Frequency"
                       value={formatFrequency(network.frequency)}
+                      mono
                     />
                     <InfoItem
                       label="TX Rate"
                       value={formatValue(network.txRate, " Mbps")}
+                      mono
                     />
                   </div>
                 </div>
@@ -859,79 +953,86 @@ function Network() {
           description="Gateway and DNS configuration"
         />
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className={`${cardClass} p-5`}>
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-400/10">
-                <Router size={19} className="text-sky-400" />
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className={`${cardClass} p-4`}>
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-elevated">
+                <Router size={17} className="text-cyan" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-white">
+                <h3 className="font-display text-sm font-semibold text-fg">
                   Default Gateway
                 </h3>
-                <p className="text-xs text-white/35">Primary network route</p>
+                <p className="mt-0.5 font-body text-[10px] text-subtle">
+                  Primary network route
+                </p>
               </div>
             </div>
-            <p className="break-all font-mono text-lg text-white/85">
+            <p className="wrap-break-word font-mono text-lg font-semibold text-fg">
               {data?.defaultGateway || "Unavailable"}
             </p>
           </div>
 
-          <div className={`${cardClass} p-5`}>
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-400/10">
-                <Server size={19} className="text-purple-400" />
+          <div className={`${cardClass} p-4`}>
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-elevated">
+                <Server size={17} className="text-violet" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-white">DNS Servers</h3>
-                <p className="text-xs text-white/35">Configured name servers</p>
+                <h3 className="font-display text-sm font-semibold text-fg">
+                  DNS Servers
+                </h3>
+                <p className="mt-0.5 font-body text-[10px] text-subtle">
+                  Configured name servers
+                </p>
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               {(dns.servers || []).length > 0 ? (
                 dns.servers.map((server, index) => (
                   <div
                     key={`${server}-${index}`}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-white/3 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-md bg-elevated px-3 py-2"
                   >
-                    <span className="break-all font-mono text-xs text-white/75">
+                    <span className="wrap-break-word font-mono text-[9px] text-fg">
                       {server}
                     </span>
-                    <span className="shrink-0 text-[10px] text-white/30">
+                    <span className="shrink-0 font-mono text-[9px] text-subtle">
                       DNS {index + 1}
                     </span>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-white/35">No DNS servers detected</p>
+                <p className="font-body text-[10px] text-subtle">
+                  No DNS servers detected
+                </p>
               )}
             </div>
           </div>
         </div>
 
         {(dns.byInterface || []).length > 0 && (
-          <div className={`${cardClass} mt-4 p-5`}>
-            <h3 className="mb-4 text-sm font-medium text-white/80">
-              DNS by Interface
-            </h3>
-            <div className="space-y-3">
+          <div className={`${cardClass} mt-3 overflow-hidden`}>
+            <div className="border-b border-line px-4 py-3">
+              <h3 className="font-display text-sm font-semibold text-fg">
+                DNS by Interface
+              </h3>
+            </div>
+            <div className="space-y-3 p-4">
               {dns.byInterface.map((item, index) => (
                 <div
                   key={index}
-                  className="rounded-xl border border-white/6 p-4"
+                  className="rounded-md border border-line bg-elevated p-3"
                 >
-                  <p className="mb-2 text-xs font-semibold text-white/70">
+                  <p className="mb-2 font-display text-[11px] font-semibold text-fg">
                     {item.iface || `Interface ${index + 1}`}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {(item.servers || []).map((server) => (
-                      <span
-                        key={server}
-                        className="rounded-lg bg-white/5 px-3 py-2 font-mono text-xs text-white/65"
-                      >
+                      <Tag key={server} color="neutral">
                         {server}
-                      </span>
+                      </Tag>
                     ))}
                   </div>
                 </div>
@@ -948,25 +1049,25 @@ function Network() {
           title="Active Connections"
           description={`${connectionItems.length} connections returned by the system`}
           right={
-            <span className="rounded-lg border border-white/[0.07] bg-white/3 px-3 py-1.5 text-[10px] text-white/50">
+            <Tag color={connections.truncated ? "orange" : "cyan"}>
               {connections.truncated ? "Results truncated" : "Complete results"}
-            </span>
+            </Tag>
           }
         />
 
         <div className={`${cardClass} overflow-hidden`}>
-          <div className="flex flex-col gap-3 border-b border-white/6 p-4 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2.5 border-b border-line p-4 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30"
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle"
               />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search IP, port, process, PID..."
-                className="w-full rounded-xl border border-white/8 bg-white/3 py-2.5 pl-10 pr-4 text-xs text-white outline-none transition placeholder:text-white/25 focus:border-lime/30"
+                className="w-full rounded-md border border-line bg-elevated py-2 pl-9 pr-3 font-body text-[10px] text-fg outline-none transition-colors placeholder:text-subtle focus:border-lime/40"
               />
             </div>
 
@@ -974,7 +1075,7 @@ function Network() {
               <select
                 value={protocolFilter}
                 onChange={(e) => setProtocolFilter(e.target.value)}
-                className="rounded-xl border border-white/8 bg-[#171719] px-3 py-2.5 text-xs text-white/70 outline-none"
+                className="rounded-md border border-line bg-elevated px-3 py-2 font-body text-[10px] text-fg outline-none focus:border-lime/40"
               >
                 <option value="all">All Protocols</option>
                 <option value="tcp">TCP</option>
@@ -984,7 +1085,7 @@ function Network() {
               <select
                 value={stateFilter}
                 onChange={(e) => setStateFilter(e.target.value)}
-                className="rounded-xl border border-white/8 bg-[#171719] px-3 py-2.5 text-xs text-white/70 outline-none"
+                className="rounded-md border border-line bg-elevated px-3 py-2 font-body text-[10px] text-fg outline-none focus:border-lime/40"
               >
                 <option value="all">All States</option>
                 {stateOptions.map((state) => (
@@ -998,8 +1099,8 @@ function Network() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-237.5 text-left">
-              <thead className="bg-white/2.5">
-                <tr className="text-[10px] uppercase tracking-wider text-white/35">
+              <thead>
+                <tr className="border-b border-line font-body text-[9px] text-subtle">
                   {[
                     "Protocol",
                     "State",
@@ -1010,60 +1111,54 @@ function Network() {
                     "Process",
                     "PID",
                   ].map((h) => (
-                    <th key={h} className="px-4 py-4 font-medium">
+                    <th key={h} className="px-4 py-2.5 font-medium">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-white/5">
+              <tbody>
                 {displayedConnections.map((c, index) => {
                   const proto = protoOf(c.protocol);
                   return (
                     <tr
                       key={`${c.protocol}-${c.localAddress}-${c.localPort}-${c.peerAddress}-${c.peerPort}-${index}`}
-                      className="transition hover:bg-white/2.5"
+                      className="border-b border-line/70 transition-colors last:border-0 hover:bg-white/2"
                     >
-                      <td className="px-4 py-3">
-                        <span
-                          className={`rounded-md px-2 py-1 text-[9px] font-semibold uppercase ${
-                            proto === "tcp"
-                              ? "bg-sky-400/10 text-sky-400"
-                              : "bg-purple-400/10 text-purple-400"
-                          }`}
-                        >
-                          {c.protocol}
-                        </span>
+                      <td className="px-4 py-2.5">
+                        <Tag color={proto === "tcp" ? "cyan" : "violet"}>
+                          {String(c.protocol || "").toUpperCase()}
+                        </Tag>
                       </td>
-                      <td className="px-4 py-3 text-[10px] text-white/65">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                         {c.state || "—"}
                       </td>
                       <td
-                        className="max-w-45 truncate px-4 py-3 font-mono text-[10px] text-white/65"
+                        className="max-w-45 truncate px-4 py-2.5 font-mono text-[9px] text-fg"
                         title={c.localAddress}
                       >
                         {c.localAddress || "—"}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-white/70">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                         {c.localPort || "—"}
                       </td>
                       <td
-                        className="max-w-45 truncate px-4 py-3 font-mono text-[10px] text-white/65"
+                        className="max-w-45 truncate px-4 py-2.5 font-mono text-[9px] text-fg"
                         title={c.peerAddress}
                       >
                         {c.peerAddress || "—"}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-white/70">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-fg">
                         {c.peerPort || "—"}
                       </td>
                       <td
-                        className="max-w-37.5 truncate px-4 py-3 text-xs text-white/70"
+                        className="max-w-37.5 truncate px-4 py-2.5 font-body text-[10px] font-medium text-fg"
                         title={c.process}
                       >
                         {c.process || "—"}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-white/50">
+                      <td className="px-4 py-2.5 font-mono text-[9px] text-mute">
                         {c.pid ?? "—"}
                       </td>
                     </tr>
@@ -1074,7 +1169,7 @@ function Network() {
                   <tr>
                     <td
                       colSpan={8}
-                      className="px-4 py-12 text-center text-xs text-white/35"
+                      className="px-4 py-10 text-center font-body text-[10px] text-subtle"
                     >
                       No matching connections found.
                     </td>
@@ -1084,8 +1179,8 @@ function Network() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/6 p-4">
-            <p className="text-xs text-white/35">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+            <p className="font-mono text-[9px] text-subtle">
               Showing {displayedConnections.length} of{" "}
               {filteredConnections.length} filtered connections
             </p>
@@ -1093,13 +1188,13 @@ function Network() {
             {filteredConnections.length > 15 && (
               <button
                 onClick={() => setShowAllConnections((v) => !v)}
-                className="flex items-center gap-2 rounded-lg border border-white/8 px-3 py-2 text-xs text-white/65 transition hover:border-lime/30 hover:text-lime"
+                className="flex h-7 items-center gap-1.5 rounded-md border border-line bg-elevated px-3 font-body text-[10px] font-medium text-mute transition-colors hover:border-line-hover hover:text-lime"
               >
                 {showAllConnections ? "Show Less" : "Show All"}
                 {showAllConnections ? (
-                  <ChevronUp size={14} />
+                  <ChevronUp size={13} />
                 ) : (
-                  <ChevronDown size={14} />
+                  <ChevronDown size={13} />
                 )}
               </button>
             )}
@@ -1115,17 +1210,34 @@ function Network() {
           description="Network monitoring metadata"
         />
 
-        <div className={`${cardClass} p-5`}>
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className={`${cardClass} p-4`}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             <InfoItem label="Platform" value={data?.platform} />
-            <InfoItem label="Last Sample" value={formatTime(data?.timestamp)} />
-            <InfoItem label="Detected Interfaces" value={interfaces.length} />
-            <InfoItem label="Wi-Fi Networks" value={wifi.length} />
-            <InfoItem label="TCP Connections" value={connectionSummary.tcp} />
-            <InfoItem label="UDP Connections" value={connectionSummary.udp} />
+            <InfoItem
+              label="Last Sample"
+              value={formatTime(data?.timestamp)}
+              mono
+            />
+            <InfoItem
+              label="Detected Interfaces"
+              value={interfaces.length}
+              mono
+            />
+            <InfoItem label="Wi-Fi Networks" value={wifi.length} mono />
+            <InfoItem
+              label="TCP Connections"
+              value={connectionSummary.tcp}
+              mono
+            />
+            <InfoItem
+              label="UDP Connections"
+              value={connectionSummary.udp}
+              mono
+            />
             <InfoItem
               label="Connection Results"
               value={connectionItems.length}
+              mono
             />
             <InfoItem
               label="Truncated Results"
@@ -1134,6 +1246,16 @@ function Network() {
           </div>
         </div>
       </section>
+
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3">
+        <div className="flex items-center gap-2 font-body text-[10px] text-subtle">
+          <Activity size={12} className="text-lime" />
+          Network information provided by Corestat.
+        </div>
+
+        <span className="font-mono text-[9px] text-subtle">Interval: 1s</span>
+      </div>
     </div>
   );
 }

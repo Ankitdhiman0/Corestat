@@ -27,16 +27,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Constants
-// --------------------------------------------------
 
 const PAGE_SIZE = 50;
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const formatMemory = (bytes) => {
   const value = Number(bytes) || 0;
@@ -117,9 +114,7 @@ const stateStyle = (state) => {
   }
 };
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -222,9 +217,7 @@ function UsageBar({ value, color = "bg-lime" }) {
   );
 }
 
-// --------------------------------------------------
 // Main page
-// --------------------------------------------------
 
 function Processes() {
   const [data, setData] = useState({
@@ -264,9 +257,7 @@ function Processes() {
   const mounted = useRef(true);
   const copyTimeout = useRef(null);
 
-  // --------------------------------------------------
   // Fetch processes
-  // --------------------------------------------------
 
   const fetchProcesses = useCallback(async (mode = "auto") => {
     if (requestInProgress.current) return;
@@ -322,9 +313,7 @@ function Processes() {
     }
   }, []);
 
-  // --------------------------------------------------
   // Automatic refresh every second
-  // --------------------------------------------------
 
   useEffect(() => {
     mounted.current = true;
@@ -346,9 +335,7 @@ function Processes() {
     };
   }, [fetchProcesses]);
 
-  // --------------------------------------------------
   // Filtering and sorting
-  // --------------------------------------------------
 
   const filteredProcesses = useMemo(() => {
     let result = [...data.processes];
@@ -391,9 +378,7 @@ function Processes() {
     return result;
   }, [data.processes, filter, search, sortBy, sortDirection]);
 
-  // --------------------------------------------------
   // Pagination
-  // --------------------------------------------------
 
   const totalPages = Math.max(
     1,
@@ -418,9 +403,7 @@ function Processes() {
     setCurrentPage(Math.max(1, Math.min(page, totalPages)));
   };
 
-  // --------------------------------------------------
   // Sorting
-  // --------------------------------------------------
 
   const changeSort = (key) => {
     if (sortBy === key) {
@@ -442,9 +425,7 @@ function Processes() {
     { value: "priority", label: "Priority" },
   ];
 
-  // --------------------------------------------------
   // Process statistics
-  // --------------------------------------------------
 
   const otherProcesses =
     data.blocked + data.zombie + data.stopped + data.unknown;
@@ -454,9 +435,7 @@ function Processes() {
       selectedProcess
     : null;
 
-  // --------------------------------------------------
   // Copy command
-  // --------------------------------------------------
 
   const copyCommand = async (command) => {
     try {
@@ -478,9 +457,7 @@ function Processes() {
     }
   };
 
-  // --------------------------------------------------
   // UI
-  // --------------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
@@ -775,15 +752,8 @@ function Processes() {
             <tbody className="divide-y divide-line/70">
               {loading ? (
                 <tr>
-                  <td colSpan="10" className="py-16 text-center">
-                    <RefreshCw
-                      size={18}
-                      className="mx-auto animate-spin text-lime"
-                    />
-
-                    <p className="mt-3 font-body text-[10px] text-subtle">
-                      Loading processes...
-                    </p>
+                  <td>
+                    <MainWireframe />
                   </td>
                 </tr>
               ) : filteredProcesses.length === 0 ? (

@@ -18,7 +18,6 @@ import Display from "./pages/Display";
 import Audio from "./pages/Audio";
 import Devices from "./pages/Devices";
 import Processes from "./pages/Processes";
-import Settings from "./pages/Settings";
 
 function App() {
   return (
@@ -46,9 +45,6 @@ function App() {
 
           {/* Monitoring */}
           <Route path="/processes" element={<Processes />} />
-
-          {/* Preferences */}
-          <Route path="/settings" element={<Settings />} />
         </Route>
       </Routes>
     </BrowserRouter>

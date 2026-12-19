@@ -18,23 +18,15 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { navigation } from "../../config/navigation";
+import CorestatLogo from "../../../public/LogoFile/CorestatLogo";
 
 function SideBar() {
   return (
     <aside className="flex h-full w-54 shrink-0 flex-col border-r border-white/[0.07] px-3 py-4">
       {/* Brand */}
-      <div className="mb-8 flex items-center gap-3 border-b border-white/[0.07] px-2 pb-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime text-black">
-          <Activity size={22} strokeWidth={2.5} />
-        </div>
-
+      <div className="mb-8 flex items-center gap-3 border-b border-white/[0.07] px-2 pb-2">
         <div>
-          <h1 className="text-sm font-bold tracking-[0.2em] text-white">
-            CORESTAT
-          </h1>
-          <p className="mt-1 text-[9px] tracking-[0.16em] text-gray-500">
-            KNOW YOUR MACHINE.
-          </p>
+          <CorestatLogo />
         </div>
       </div>
 

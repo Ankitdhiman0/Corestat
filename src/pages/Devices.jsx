@@ -29,16 +29,13 @@ import {
   Zap,
   ShieldCheck,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Config
-// --------------------------------------------------
 
 const POLL_MS = 2000;
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const cn = (...classes) => classes.filter(Boolean).join(" ");
 
@@ -236,9 +233,7 @@ const getStatusStyle = (status) => {
   return "text-mute";
 };
 
-// --------------------------------------------------
 // Device normalization
-// --------------------------------------------------
 
 const mergeDevices = (devices) => {
   const map = new Map();
@@ -370,9 +365,7 @@ const mergeDevices = (devices) => {
   return [...map.values()];
 };
 
-// --------------------------------------------------
 // Summary configuration
-// --------------------------------------------------
 
 const CATEGORY_CONFIG = [
   {
@@ -447,9 +440,7 @@ const CATEGORY_CONFIG = [
   },
 ];
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -591,9 +582,7 @@ function DetailSection({
   );
 }
 
-// --------------------------------------------------
 // Device row
-// --------------------------------------------------
 
 function DeviceRow({ device, selected, onClick }) {
   const Icon = getCategoryIcon(getDeviceType(device));
@@ -641,9 +630,7 @@ function DeviceRow({ device, selected, onClick }) {
   );
 }
 
-// --------------------------------------------------
 // Device details
-// --------------------------------------------------
 
 function DeviceDetails({ device }) {
   if (!device) {
@@ -936,9 +923,7 @@ function DeviceDetails({ device }) {
   );
 }
 
-// --------------------------------------------------
 // Filters
-// --------------------------------------------------
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -962,9 +947,7 @@ const FILTERS = [
   { id: "thunderbolt", label: "Thunderbolt" },
 ];
 
-// --------------------------------------------------
 // Devices page
-// --------------------------------------------------
 
 function Devices() {
   const [data, setData] = useState(null);
@@ -976,9 +959,7 @@ function Devices() {
   const [search, setSearch] = useState("");
   const [selectedKey, setSelectedKey] = useState("");
 
-  // ----------------------------------------------
   // Fetch devices
-  // ----------------------------------------------
 
   const fetchDevices = useCallback(async (manual = false) => {
     try {
@@ -1010,9 +991,7 @@ function Devices() {
     }
   }, []);
 
-  // ----------------------------------------------
   // Automatic refresh
-  // ----------------------------------------------
 
   useEffect(() => {
     let cancelled = false;
@@ -1034,9 +1013,7 @@ function Devices() {
     };
   }, [fetchDevices]);
 
-  // ----------------------------------------------
   // Normalize all devices
-  // ----------------------------------------------
 
   const allDevices = useMemo(() => {
     if (!data) return [];
@@ -1053,9 +1030,7 @@ function Devices() {
     }));
   }, [data]);
 
-  // ----------------------------------------------
   // Selected device
-  // ----------------------------------------------
 
   const selectedDevice = useMemo(
     () =>
@@ -1065,9 +1040,7 @@ function Devices() {
     [allDevices, selectedKey],
   );
 
-  // ----------------------------------------------
   // Summary
-  // ----------------------------------------------
 
   const summary = data?.summary || {};
 
@@ -1108,9 +1081,7 @@ function Devices() {
     [allDevices, getSummaryCount],
   );
 
-  // ----------------------------------------------
   // Filter devices
-  // ----------------------------------------------
 
   const filteredDevices = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -1232,17 +1203,10 @@ function Devices() {
     });
   }, [allDevices, activeFilter, search]);
 
-  // ----------------------------------------------
   // Loading and error states
-  // ----------------------------------------------
 
   if (loading && !data) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2 text-xs text-mute">
-        <RefreshCw size={13} className="animate-spin" />
-        Scanning connected devices...
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   if (error && !data) {
@@ -1269,9 +1233,7 @@ function Devices() {
     );
   }
 
-  // ----------------------------------------------
   // Render
-  // ----------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">

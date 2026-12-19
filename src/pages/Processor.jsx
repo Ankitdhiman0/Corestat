@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   Cpu,
   Gauge,
   Thermometer,
@@ -8,6 +9,7 @@ import {
   Fan,
   Layers,
   CircuitBoard,
+  RefreshCw,
   ShieldCheck,
   Clock,
 } from "lucide-react";
@@ -21,6 +23,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import MainWireframe from "../components/wireframes/MainWireframe";
+
+// --------------------------------------------------
+// Constants & Helpers
+// --------------------------------------------------
 
 const RANGES = [
   { label: "1m", seconds: 60 },
@@ -28,6 +35,13 @@ const RANGES = [
   { label: "15m", seconds: 900 },
   { label: "1h", seconds: 3600 },
 ];
+
+const TEXT = {
+  lime: "text-lime",
+  cyan: "text-cyan",
+  violet: "text-violet",
+  orange: "text-orange",
+};
 
 const formatGHz = (value) =>
   typeof value === "number" ? `${value.toFixed(2)} GHz` : "Unavailable";
@@ -55,11 +69,11 @@ const formatClock = (timestamp) =>
     hour12: false,
   });
 
-function ProgressBar({ value, color = "bg-lime" }) {
+function ProgressBar({ value, color = "bg-lime", track = "bg-elevated" }) {
   const percentage = Math.min(100, Math.max(0, Number(value) || 0));
 
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+    <div className={`h-1.5 overflow-hidden rounded-full ${track}`}>
       <div
         className={`h-full rounded-full ${color} transition-all duration-500`}
         style={{ width: `${percentage}%` }}
@@ -68,43 +82,118 @@ function ProgressBar({ value, color = "bg-lime" }) {
   );
 }
 
-function StatCard({ title, value, subtitle, icon: Icon, progress }) {
+function Status({ active, label }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-[#151516] p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <span className="text-xs text-gray-400">{title}</span>
-        <Icon size={16} className="text-gray-500" />
-      </div>
+    <span className="inline-flex items-center gap-1.5 font-body text-[10px]">
+      <span
+        className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-orange"}`}
+      />
 
-      <div className="mb-3 text-2xl font-semibold tracking-tight text-white">
-        {value}
-      </div>
+      <span className={active ? "text-lime" : "text-orange"}>{label}</span>
+    </span>
+  );
+}
 
-      {progress !== undefined && (
-        <div className="mb-3">
-          <ProgressBar value={progress} />
-        </div>
-      )}
+function Tag({ children, color = "lime" }) {
+  const styles = {
+    lime: "border-lime/20 bg-lime/5 text-lime",
+    cyan: "border-cyan/20 bg-cyan/5 text-cyan",
+    violet: "border-violet/20 bg-violet/5 text-violet",
+    orange: "border-orange/20 bg-orange/5 text-orange",
+    neutral: "border-line bg-elevated text-mute",
+  };
 
-      <p className="text-[11px] text-gray-500">{subtitle}</p>
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-1 font-mono text-[9px] ${
+        styles[color] || styles.neutral
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function EmptyState({ children }) {
+  return (
+    <div className="rounded-md border border-dashed border-line p-4 text-center font-body text-[10px] text-subtle">
+      {children}
     </div>
   );
 }
 
-function Section({ title, subtitle, icon: Icon, children }) {
+function StatCard({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  progress,
+  color = "lime",
+}) {
   return (
-    <section className="rounded-xl border border-white/10 bg-[#151516] p-4">
-      <div className="mb-4 flex items-center gap-2">
-        {Icon && <Icon size={16} className="text-lime" />}
-        <div>
-          <h2 className="text-sm font-semibold text-white">{title}</h2>
-          {subtitle && (
-            <p className="mt-1 text-[11px] text-gray-500">{subtitle}</p>
-          )}
-        </div>
+    <div className="min-w-0 rounded-lg border border-line bg-panel p-3 transition-colors hover:border-line-hover">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="font-body text-[11px] font-medium text-mute">
+          {title}
+        </span>
+
+        {Icon && <Icon size={14} className={TEXT[color] || "text-mute"} />}
       </div>
 
-      {children}
+      <div className="truncate font-mono text-lg font-semibold tracking-tight text-fg">
+        {value}
+      </div>
+
+      {progress !== undefined && (
+        <div className="mt-2.5">
+          <ProgressBar value={progress} />
+        </div>
+      )}
+
+      <p className="mt-2 truncate font-mono text-[9px] text-subtle">
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  subtitle,
+  icon: Icon,
+  right,
+  children,
+  className = "",
+}) {
+  return (
+    <section
+      className={`min-w-0 shrink-0 overflow-hidden rounded-lg border border-line bg-panel ${className}`}
+    >
+      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-elevated text-mute">
+              <Icon size={16} />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-sm font-semibold text-fg">
+              {title}
+            </h2>
+
+            {subtitle && (
+              <p className="mt-0.5 truncate font-body text-[10px] text-subtle">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {right && <div className="shrink-0">{right}</div>}
+      </div>
+
+      <div className="min-w-0 p-4">{children}</div>
     </section>
   );
 }
@@ -113,33 +202,37 @@ function CoreCard({ core, speed, index }) {
   const usage = Number(core.usage) || 0;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#101011] p-3">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs text-gray-400">
+    <div className="min-w-0 rounded-md border border-line bg-elevated p-3 transition-colors hover:border-line-hover">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="font-body text-[10px] text-mute">
           Thread {String(index + 1).padStart(2, "0")}
         </span>
 
-        <span className="text-sm font-semibold text-white">
+        <span className="font-mono text-sm font-semibold text-fg">
           {formatPercent(core.usage)}
         </span>
       </div>
 
-      <ProgressBar value={usage} />
+      <ProgressBar value={usage} track="bg-panel" />
 
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-[10px] text-gray-500">Frequency</span>
-        <span className="text-[11px] text-gray-300">{formatGHz(speed)}</span>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="font-body text-[9px] text-subtle">Frequency</span>
+        <span className="font-mono text-[9px] text-fg">{formatGHz(speed)}</span>
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-2">
         <div>
-          <p className="text-[10px] text-gray-500">User</p>
-          <p className="text-xs text-gray-300">{formatPercent(core.user)}</p>
+          <p className="font-body text-[9px] text-subtle">User</p>
+          <p className="mt-0.5 font-mono text-[9px] text-fg">
+            {formatPercent(core.user)}
+          </p>
         </div>
 
         <div>
-          <p className="text-[10px] text-gray-500">System</p>
-          <p className="text-xs text-gray-300">{formatPercent(core.system)}</p>
+          <p className="font-body text-[9px] text-subtle">System</p>
+          <p className="mt-0.5 font-mono text-[9px] text-fg">
+            {formatPercent(core.system)}
+          </p>
         </div>
       </div>
     </div>
@@ -148,28 +241,41 @@ function CoreCard({ core, speed, index }) {
 
 function TemperatureCard({ label, value }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-[#101011] p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs text-gray-400">{label}</span>
-        <Thermometer size={14} className="text-gray-500" />
+    <div className="min-w-0 rounded-md border border-line bg-elevated p-3 transition-colors hover:border-line-hover">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="truncate font-body text-[10px] text-mute">
+          {label}
+        </span>
+        <Thermometer size={14} className="shrink-0 text-orange" />
       </div>
 
-      <p className="text-xl font-semibold text-white">{formatTemp(value)}</p>
+      <p className="font-mono text-lg font-semibold tracking-tight text-fg">
+        {formatTemp(value)}
+      </p>
 
       <div className="mt-3">
         {typeof value === "number" && (
-          <ProgressBar value={(value / 100) * 100} color="bg-orange-400" />
+          <ProgressBar
+            value={(value / 100) * 100}
+            color="bg-orange"
+            track="bg-panel"
+          />
         )}
       </div>
     </div>
   );
 }
 
-function InfoRow({ label, value }) {
+function InfoRow({ label, value, mono = false, valueClass = "" }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-white/5 py-3 text-[11px] last:border-0">
-      <span className="text-gray-500">{label}</span>
-      <span className="max-w-[65%] truncate text-right text-gray-300">
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line/70 px-4 py-2 last:border-0 hover:bg-white/2">
+      <span className="shrink-0 font-body text-[10px] text-mute">{label}</span>
+
+      <span
+        className={`min-w-0 wrap-break-word text-right text-fg ${
+          mono ? "font-mono text-[9px]" : "font-body text-[10px] font-medium"
+        } ${valueClass}`}
+      >
         {safeValue(value)}
       </span>
     </div>
@@ -180,14 +286,20 @@ function ProcessorTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#202021] px-3 py-2 shadow-xl">
-      <p className="mb-1 text-[10px] text-gray-400">{formatClock(label)}</p>
-      <p className="text-sm font-semibold text-lime">
+    <div className="rounded-md border border-line bg-elevated px-3 py-2 shadow-xl">
+      <p className="mb-1 font-mono text-[9px] text-subtle">
+        {formatClock(label)}
+      </p>
+      <p className="font-mono text-sm font-semibold text-lime">
         {payload[0].value.toFixed(1)}%
       </p>
     </div>
   );
 }
+
+// --------------------------------------------------
+// Main Processor Component
+// --------------------------------------------------
 
 function Processor() {
   const [cpu, setCpu] = useState(null);
@@ -311,49 +423,56 @@ function Processor() {
     .filter((flag) => capabilities.includes(flag));
 
   if (!cpu && !error) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center text-sm text-gray-500">
-        Loading processor information...
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   return (
-    <div className="space-y-5 p-5 text-white">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Processor</h1>
-          <p className="mt-1 text-xs text-gray-500">
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-base font-semibold text-fg">
+              Processor
+            </h1>
+
+            <Status
+              active={!error}
+              label={error ? "Issue" : "Live monitoring"}
+            />
+          </div>
+
+          <p className="mt-0.5 font-body text-[10px] text-mute">
             Processor performance and hardware telemetry
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#151516] px-3 py-1.5">
-          <span className="h-2 w-2 rounded-full bg-lime" />
-          <span className="text-[11px] text-gray-400">Live monitoring</span>
-        </div>
+        <span className="rounded-md border border-line bg-panel px-2.5 py-1.5 font-mono text-[9px] text-cyan">
+          {cpu?.cores ? `${cpu.cores} threads` : "Monitoring"}
+        </span>
       </div>
 
+      {/* Error Banner */}
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-400">
+        <div className="flex items-center gap-2 rounded-lg border border-orange/30 bg-orange/5 px-4 py-3 font-body text-[11px] text-orange">
+          <AlertTriangle size={13} />
           {error}
         </div>
       )}
 
       {/* Processor identity */}
-      <div className="rounded-xl border border-white/10 bg-[#151516] p-4">
+      <div className="rounded-lg border border-line bg-panel p-4 transition-colors hover:border-line-hover">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/10">
-              <Cpu size={24} className="text-lime" />
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-lime/5 text-lime">
+              <Cpu size={19} />
             </div>
 
-            <div>
-              <h2 className="text-base font-semibold">
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-sm font-semibold text-fg">
                 {cpu?.brand || "Unknown Processor"}
               </h2>
-              <p className="mt-1 text-[11px] text-gray-500">
+              <p className="mt-0.5 truncate font-body text-[10px] text-mute">
                 {cpu?.manufacturer} · {cpu?.physicalCores} Physical Cores ·{" "}
                 {cpu?.cores} Logical Threads
               </p>
@@ -361,8 +480,10 @@ function Processor() {
           </div>
 
           <div className="text-right">
-            <p className="text-[10px] text-gray-500">Frequency Governor</p>
-            <p className="mt-1 text-xs text-gray-300">
+            <p className="font-body text-[9px] text-subtle">
+              Frequency Governor
+            </p>
+            <p className="mt-1 font-mono text-[10px] font-medium text-fg">
               {safeValue(cpu?.governor)}
             </p>
           </div>
@@ -370,13 +491,14 @@ function Processor() {
       </div>
 
       {/* Main statistics */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Utilization"
           value={formatPercent(cpu?.usage)}
           subtitle={`User ${formatPercent(cpu?.user)} · System ${formatPercent(cpu?.system)}`}
           icon={Activity}
           progress={cpu?.usage}
+          color="lime"
         />
 
         <StatCard
@@ -384,6 +506,7 @@ function Processor() {
           value={formatGHz(cpu?.currentSpeed)}
           subtitle={`Base ${formatGHz(cpu?.speed)} · Max ${formatGHz(cpu?.speedMax)}`}
           icon={Gauge}
+          color="cyan"
         />
 
         <StatCard
@@ -391,6 +514,7 @@ function Processor() {
           value={formatTemp(cpu?.temperature?.main)}
           subtitle={`Maximum ${formatTemp(cpu?.temperature?.max)}`}
           icon={Thermometer}
+          color="orange"
         />
 
         <StatCard
@@ -406,36 +530,42 @@ function Processor() {
               : "Fan sensor not available"
           }
           icon={Fan}
+          color="violet"
         />
-      </div>
+      </section>
 
       {/* CPU performance history */}
       <Section
         title="CPU Performance History"
         subtitle="Real-time processor utilization"
         icon={Activity}
-      >
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[10px] text-gray-400">
-            <span className="h-2 w-2 rounded-sm bg-lime" />
-            CPU Utilization
-          </div>
-
-          <div className="flex rounded-md border border-white/10 bg-[#101011] p-0.5">
+        right={
+          <div className="flex rounded-md border border-line bg-elevated p-0.5">
             {RANGES.map((item) => (
               <button
                 key={item.label}
                 onClick={() => setRange(item.label)}
-                className={`rounded px-3 py-1.5 text-[10px] transition ${
+                className={`rounded px-3 py-1 font-mono text-[9px] transition ${
                   range === item.label
-                    ? "bg-lime font-semibold text-black"
-                    : "text-gray-400 hover:text-white"
+                    ? "bg-lime font-semibold text-bg"
+                    : "text-mute hover:text-fg"
                 }`}
               >
                 {item.label}
               </button>
             ))}
           </div>
+        }
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-body text-[10px] text-mute">
+            <span className="h-2 w-2 rounded-sm bg-lime" />
+            CPU Utilization
+          </div>
+
+          <span className="font-mono text-[9px] text-subtle">
+            {chartData.length} samples
+          </span>
         </div>
 
         <div className="h-60 w-full">
@@ -494,25 +624,20 @@ function Processor() {
         </div>
 
         {chartData.length === 0 && (
-          <p className="mt-2 text-center text-[11px] text-gray-500">
+          <p className="mt-2 text-center font-body text-[10px] text-subtle">
             Collecting processor history...
           </p>
         )}
       </Section>
 
       {/* Thread telemetry and CPU temperatures */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.5fr_1fr]">
         <Section
           title="Logical Thread Telemetry"
           subtitle="Individual processor utilization and frequency"
           icon={CircuitBoard}
+          right={<Tag color="cyan">{cpu?.perCore?.length || 0} Threads</Tag>}
         >
-          <div className="mb-3 flex justify-end">
-            <span className="text-[10px] text-gray-500">
-              {cpu?.perCore?.length || 0} Threads
-            </span>
-          </div>
-
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {cpu?.perCore?.map((core, index) => (
               <CoreCard
@@ -540,36 +665,39 @@ function Processor() {
             ))}
           </div>
 
-          <div className="mt-4 space-y-1">
+          <div className="mt-3">
             <InfoRow
               label="CPU Main Temperature"
               value={formatTemp(cpu?.temperature?.main)}
+              mono
             />
             <InfoRow
               label="Maximum Temperature"
               value={formatTemp(cpu?.temperature?.max)}
+              mono
             />
             <InfoRow
               label="Chipset Temperature"
               value={formatTemp(cpu?.temperature?.chipset)}
+              mono
             />
           </div>
 
           {cpu?.temperature?.socket?.length > 0 && (
             <div className="mt-4">
-              <p className="mb-2 text-[10px] text-gray-500">
+              <p className="mb-2 font-body text-[9px] text-subtle">
                 Additional Socket Sensors
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {cpu.temperature.socket.map((temp, index) => (
                   <div
                     key={index}
-                    className="rounded-lg bg-[#101011] p-2 text-center"
+                    className="rounded-md border border-line bg-elevated p-2 text-center"
                   >
-                    <p className="text-[10px] text-gray-500">
+                    <p className="font-body text-[9px] text-subtle">
                       Sensor {index + 1}
                     </p>
-                    <p className="mt-1 text-xs text-gray-300">
+                    <p className="mt-1 font-mono text-[10px] font-medium text-fg">
                       {formatTemp(temp)}
                     </p>
                   </div>
@@ -581,36 +709,38 @@ function Processor() {
       </div>
 
       {/* Load breakdown and cache */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Section
           title="CPU Load Breakdown"
           subtitle="Detailed processor utilization distribution"
           icon={Activity}
         >
-          <div className="mb-4 flex items-center justify-between rounded-lg bg-[#101011] p-3">
+          <div className="mb-4 flex items-center justify-between rounded-md border border-line bg-elevated p-3">
             <div>
-              <p className="text-[10px] text-gray-500">System Load Average</p>
-              <p className="mt-1 text-xl font-semibold text-white">
+              <p className="font-body text-[9px] text-subtle">
+                System Load Average
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-fg">
                 {cpu?.loadInfo?.average?.toFixed(2) ?? "--"}
               </p>
             </div>
 
             <div className="text-right">
-              <p className="text-[10px] text-gray-500">Full Load</p>
-              <p className="mt-1 text-sm font-semibold text-gray-300">
+              <p className="font-body text-[9px] text-subtle">Full Load</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-fg">
                 {formatPercent(cpu?.fullLoad)}
               </p>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {loadItems.map((item) => (
               <div key={item.label}>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] text-gray-400">
+                  <span className="font-body text-[10px] text-mute">
                     {item.label}
                   </span>
-                  <span className="text-[11px] text-gray-300">
+                  <span className="font-mono text-[10px] font-medium text-fg">
                     {formatPercent(item.value)}
                   </span>
                 </div>
@@ -626,37 +756,40 @@ function Processor() {
           subtitle="CPU cache hierarchy and memory sizes"
           icon={Layers}
         >
-          <div className="space-y-1">
+          <div>
             {cacheItems.map((item) => (
               <InfoRow
                 key={item.label}
                 label={item.label}
                 value={formatBytes(item.value)}
+                mono
               />
             ))}
           </div>
 
-          <div className="mt-5 rounded-lg border border-white/5 bg-[#101011] p-3">
-            <p className="mb-2 text-[10px] text-gray-500">Cache Overview</p>
+          <div className="mt-4 rounded-md border border-line bg-elevated p-3">
+            <p className="mb-2 font-body text-[9px] text-subtle">
+              Cache Overview
+            </p>
 
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
-                <p className="text-[10px] text-gray-500">L1 Total</p>
-                <p className="mt-1 text-sm font-semibold text-white">
+                <p className="font-body text-[9px] text-subtle">L1 Total</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-fg">
                   {formatBytes((cpu?.cache?.l1d || 0) + (cpu?.cache?.l1i || 0))}
                 </p>
               </div>
 
               <div>
-                <p className="text-[10px] text-gray-500">L2</p>
-                <p className="mt-1 text-sm font-semibold text-white">
+                <p className="font-body text-[9px] text-subtle">L2</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-fg">
                   {formatBytes(cpu?.cache?.l2)}
                 </p>
               </div>
 
               <div>
-                <p className="text-[10px] text-gray-500">L3</p>
-                <p className="mt-1 text-sm font-semibold text-white">
+                <p className="font-body text-[9px] text-subtle">L3</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-fg">
                   {formatBytes(cpu?.cache?.l3)}
                 </p>
               </div>
@@ -676,24 +809,24 @@ function Processor() {
             {cpu.fans.map((fan, index) => (
               <div
                 key={fan.id || index}
-                className="rounded-lg border border-white/10 bg-[#101011] p-3"
+                className="min-w-0 rounded-md border border-line bg-elevated p-3 transition-colors hover:border-line-hover"
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-medium text-white">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="truncate font-display text-[11px] font-semibold text-fg">
                     {fan.label || `Fan ${index + 1}`}
                   </p>
-                  <Fan size={15} className="text-gray-500" />
+                  <Fan size={14} className="shrink-0 text-violet" />
                 </div>
 
-                <p className="text-2xl font-semibold text-white">
+                <p className="font-mono text-2xl font-semibold text-fg">
                   {typeof fan.rpm === "number"
                     ? `${fan.rpm} RPM`
                     : "Unavailable"}
                 </p>
 
-                <div className="mt-3 flex items-center justify-between text-[10px] text-gray-500">
+                <div className="mt-3 flex items-center justify-between font-body text-[9px] text-subtle">
                   <span>PWM</span>
-                  <span>
+                  <span className="font-mono text-[9px] text-fg">
                     {typeof fan.pwm === "number"
                       ? `${fan.pwm}%`
                       : "Unavailable"}
@@ -701,17 +834,17 @@ function Processor() {
                 </div>
 
                 <div className="mt-2">
-                  <ProgressBar value={fan.pwm} />
+                  <ProgressBar value={fan.pwm} track="bg-panel" />
                 </div>
 
-                <p className="mt-3 text-[10px] text-gray-500">
+                <p className="mt-3 truncate border-t border-line pt-2 font-mono text-[9px] text-subtle">
                   Source: {fan.source || "Unknown"} · {fan.id || "Unknown ID"}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-500">No fan sensors detected.</p>
+          <EmptyState>No fan sensors detected.</EmptyState>
         )}
       </Section>
 
@@ -721,25 +854,24 @@ function Processor() {
         subtitle="Detected instruction sets and hardware features"
         icon={ShieldCheck}
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {supportedFlags.map((flag) => (
-            <span
-              key={flag}
-              className="rounded-md border border-white/10 bg-[#101011] px-2.5 py-1.5 text-[10px] font-medium text-gray-300"
-            >
+            <Tag key={flag} color="neutral">
               {flag.toUpperCase()}
-            </span>
+            </Tag>
           ))}
         </div>
 
-        <div className="mt-4 border-t border-white/5 pt-3">
+        <div className="mt-4 border-t border-line pt-2">
           <InfoRow
             label="Virtualization"
             value={cpu?.virtualization ? "Supported" : "Not supported"}
+            valueClass={cpu?.virtualization ? "text-lime" : "text-orange"}
           />
           <InfoRow
             label="Total CPU Flags"
             value={(cpu?.flags || "").split(/\s+/).filter(Boolean).length}
+            mono
           />
         </div>
       </Section>
@@ -756,6 +888,16 @@ function Processor() {
           ))}
         </div>
       </Section>
+
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3">
+        <div className="flex items-center gap-2 font-body text-[10px] text-subtle">
+          <Activity size={12} className="text-lime" />
+          Processor information provided by Corestat.
+        </div>
+
+        <span className="font-mono text-[9px] text-subtle">Interval: 1s</span>
+      </div>
     </div>
   );
 }

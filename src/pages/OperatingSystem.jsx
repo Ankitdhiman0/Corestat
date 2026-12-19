@@ -21,10 +21,9 @@ import {
   Clock3,
   HardDrive,
 } from "lucide-react";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const isNum = (value) =>
   value !== null && value !== undefined && Number.isFinite(Number(value));
@@ -99,9 +98,7 @@ const TEXT = {
   orange: "text-orange",
 };
 
-// --------------------------------------------------
 // Reusable Components
-// --------------------------------------------------
 
 function Panel({
   title,
@@ -269,9 +266,7 @@ function EmptyState({ children = "Information not available" }) {
   );
 }
 
-// --------------------------------------------------
 // Main Component
-// --------------------------------------------------
 
 function OperatingSystem() {
   const [data, setData] = useState(null);
@@ -279,9 +274,7 @@ function OperatingSystem() {
   const [error, setError] = useState("");
   const [clock, setClock] = useState(Date.now());
 
-  // ------------------------------------------------
   // Fetch OS Information
-  // ------------------------------------------------
 
   const fetchOS = useCallback(async () => {
     try {
@@ -320,18 +313,14 @@ function OperatingSystem() {
     return () => clearInterval(timer);
   }, [fetchOS]);
 
-  // ------------------------------------------------
   // API Data
-  // ------------------------------------------------
 
   const os = data?.operatingSystem || {};
   const versions = data?.versions || {};
   const time = data?.time || {};
   const security = os.security || {};
 
-  // ------------------------------------------------
   // Software Groups
-  // ------------------------------------------------
 
   const softwareGroups = useMemo(() => {
     const groups = [
@@ -416,9 +405,7 @@ function OperatingSystem() {
     0,
   );
 
-  // ------------------------------------------------
   // Clock
-  // ------------------------------------------------
 
   const currentTime = useMemo(() => {
     try {
@@ -434,24 +421,13 @@ function OperatingSystem() {
     }
   }, [clock, time.timezoneName]);
 
-  // ------------------------------------------------
   // Loading State
-  // ------------------------------------------------
 
   if (loading && !data) {
-    return (
-      <div className="flex h-full min-h-0 items-center justify-center">
-        <div className="flex items-center gap-2 font-body text-xs text-mute">
-          <RefreshCw size={13} className="animate-spin text-lime" />
-          Loading operating system information...
-        </div>
-      </div>
-    );
+    return <MainWireframe />;
   }
 
-  // ------------------------------------------------
   // Error State
-  // ------------------------------------------------
 
   if (error && !data) {
     return (
@@ -479,9 +455,7 @@ function OperatingSystem() {
     );
   }
 
-  // ------------------------------------------------
   // Main UI
-  // ------------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">

@@ -49,8 +49,4 @@ export const navigation = [
     title: "MONITORING",
     items: [{ name: "Processes", to: "/processes", icon: List }],
   },
-  {
-    title: "PREFERENCES",
-    items: [{ name: "Settings", to: "/settings", icon: Settings }],
-  },
 ];

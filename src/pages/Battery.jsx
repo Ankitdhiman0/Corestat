@@ -28,17 +28,14 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+import MainWireframe from "../components/wireframes/MainWireframe";
 
-// --------------------------------------------------
 // Config
-// --------------------------------------------------
 
 const POLL_MS = 1000;
 const MAX_HISTORY_POINTS = 60;
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 const isNum = (v) =>
   v !== null && v !== undefined && Number.isFinite(Number(v));
@@ -69,9 +66,7 @@ const formatClock = (timestamp) =>
 
 const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(v, max));
 
-// --------------------------------------------------
 // Reusable components
-// --------------------------------------------------
 
 const panel = "rounded-lg border border-line bg-panel";
 
@@ -225,9 +220,7 @@ function ChartTooltip({ active, payload, label, formatLabel, formatValue }) {
   );
 }
 
-// --------------------------------------------------
 // Battery
-// --------------------------------------------------
 
 function Battery() {
   const [data, setData] = useState(null);
@@ -235,6 +228,20 @@ function Battery() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
+
+  const historyTicks = useMemo(() => {
+    if (history.length === 0) return [];
+
+    const middleIndex = Math.floor((history.length - 1) / 2);
+
+    return [
+      ...new Set([
+        history[0]?.time,
+        history[middleIndex]?.time,
+        history[history.length - 1]?.time,
+      ]),
+    ].filter(Number.isFinite);
+  }, [history]);
 
   const fetchBattery = useCallback(async () => {
     try {
@@ -324,17 +331,10 @@ function Battery() {
   const RING_R = 42;
   const RING_C = 2 * Math.PI * RING_R;
 
-  // ----------------------------------------------
   // States
-  // ----------------------------------------------
 
   if (loading && !data) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-2 text-xs text-mute">
-        <RefreshCw size={13} className="animate-spin" />
-        Collecting battery information...
-      </div>
-    );
+    return <MainWireframe />;
   }
 
   if (data && !data.available) {
@@ -372,9 +372,7 @@ function Battery() {
     );
   }
 
-  // ----------------------------------------------
   // Render
-  // ----------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
@@ -616,6 +614,8 @@ function Battery() {
                   type="number"
                   scale="time"
                   domain={["dataMin", "dataMax"]}
+                  ticks={historyTicks}
+                  interval={0}
                   tickFormatter={formatClock}
                   stroke="#555C66"
                   tick={{
@@ -625,7 +625,6 @@ function Battery() {
                   }}
                   tickLine={false}
                   axisLine={false}
-                  minTickGap={35}
                 />
 
                 <YAxis
