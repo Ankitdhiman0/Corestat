@@ -47,4 +47,14 @@ contextBridge.exposeInMainWorld("corestat", {
       };
     },
   },
+
+  window: {
+    minimize: () => ipcRenderer.invoke("window:minimize"),
+
+    toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),
+
+    close: () => ipcRenderer.invoke("window:close"),
+
+    getState: () => ipcRenderer.invoke("window:get-state"),
+  },
 });

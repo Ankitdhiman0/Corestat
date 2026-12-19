@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const { registerSystemHandlers } = require("./ipc/system.ipc");
+const { registerWindowHandlers } = require("./ipc/window.ipc");
+
 const path = require("path");
 
 let mainWindow = null;
@@ -18,7 +20,9 @@ function createWindow() {
     title: "Corestat",
     backgroundColor: "#0c0c0d",
 
-    // Corestat application icon
+    frame: false,
+    titleBarStyle: "hidden",
+
     icon: path.join(__dirname, "assets/icons/icon.png"),
 
     webPreferences: {
@@ -47,6 +51,7 @@ app.whenReady().then(() => {
 
   // Register IPC handlers only once.
   registerSystemHandlers(() => mainWindow);
+  registerWindowHandlers(() => mainWindow);
 
   createWindow();
 

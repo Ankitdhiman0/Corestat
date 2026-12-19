@@ -127,10 +127,12 @@ function registerSystemHandlers(getMainWindow) {
     return await getAudioInfo();
   });
 
+  //usb
   ipcMain.handle("system:get-usb", async () => {
     return await getUSBInfo();
   });
 
+  //sensors
   ipcMain.handle("system:get-sensor", async () => {
     return await getSensorInfo();
   });

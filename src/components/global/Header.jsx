@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { Minus, Square, Copy, X } from "lucide-react";
+
 import { navigation } from "../../config/navigation";
 
 const pageDescriptions = {
@@ -66,6 +68,81 @@ const formatOSName = (osInfo) => {
   return "Unknown OS";
 };
 
+// Window controls
+function WindowControls() {
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    window.corestat.window
+      .getState()
+      .then((state) => {
+        if (mounted && state) {
+          setIsMaximized(state.isMaximized);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to get window state:", error);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleMaximize = async () => {
+    try {
+      const result = await window.corestat.window.toggleMaximize();
+
+      setIsMaximized(result);
+    } catch (error) {
+      console.error("Failed to toggle window:", error);
+    }
+  };
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {/* Minimize */}
+      <button
+        type="button"
+        onClick={() => window.corestat.window.minimize()}
+        title="Minimize"
+        aria-label="Minimize window"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-mute transition-colors hover:bg-white/10 hover:text-fg"
+      >
+        <Minus size={15} strokeWidth={1.8} />
+      </button>
+
+      {/* Maximize / Restore */}
+      <button
+        type="button"
+        onClick={handleMaximize}
+        title={isMaximized ? "Restore" : "Maximize"}
+        aria-label={isMaximized ? "Restore window" : "Maximize window"}
+        className="flex h-8 w-8 items-center justify-center rounded-md text-mute transition-colors hover:bg-white/10 hover:text-fg"
+      >
+        {isMaximized ? (
+          <Copy size={13} strokeWidth={1.8} />
+        ) : (
+          <Square size={13} strokeWidth={1.8} />
+        )}
+      </button>
+
+      {/* Close */}
+      <button
+        type="button"
+        onClick={() => window.corestat.window.close()}
+        title="Close"
+        aria-label="Close window"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-mute transition-colors hover:bg-red-500 hover:text-white"
+      >
+        <X size={16} strokeWidth={1.8} />
+      </button>
+    </div>
+  );
+}
+
 function Header() {
   const [osInfo, setOsInfo] = useState(null);
   const { pathname } = useLocation();
@@ -105,40 +182,49 @@ function Header() {
   const architecture = getArchitectureName(osInfo?.arch);
 
   return (
-    <header className="flex shrink-0 flex-col justify-center gap-0.5 border-b border-line px-7 py-3">
-      {/* Page information */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="font-display text-[17px] font-semibold tracking-tight text-fg">
-          {title}
-        </h1>
+    <header className="app-header flex min-h-19 shrink-0 items-center justify-between gap-4 border-b border-line px-7 py-3">
+      {/* Left: Page information */}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="font-display text-[17px] font-semibold tracking-tight text-fg">
+            {title}
+          </h1>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-mute">
-          <span className="text-subtle">/</span>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-mute">
+            <span className="text-subtle">/</span>
 
-          <span title={hostname}>{hostname}</span>
+            <span title={hostname}>{hostname}</span>
 
-          <span className="text-subtle">·</span>
+            <span className="text-subtle">·</span>
 
-          <span>{distro}</span>
+            <span>{distro}</span>
 
-          {osInfo?.release && (
-            <>
-              <span className="text-subtle">·</span>
-              <span>{osInfo.release}</span>
-            </>
-          )}
+            {osInfo?.release && (
+              <>
+                <span className="text-subtle">·</span>
+                <span>{osInfo.release}</span>
+              </>
+            )}
 
-          {architecture && (
-            <>
-              <span className="text-subtle">·</span>
-              <span>{architecture}</span>
-            </>
-          )}
+            {architecture && (
+              <>
+                <span className="text-subtle">·</span>
+                <span>{architecture}</span>
+              </>
+            )}
+          </div>
         </div>
+
+        {/* Page description */}
+        <p className="mt-0.5 font-body text-[12px] leading-5 text-mute">
+          {description}
+        </p>
       </div>
 
-      {/* Page description */}
-      <p className="font-body text-[12px] leading-5 text-mute">{description}</p>
+      {/* Right: Window controls */}
+      <div className="app-window-controls shrink-0">
+        <WindowControls />
+      </div>
     </header>
   );
 }
