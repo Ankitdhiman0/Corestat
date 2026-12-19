@@ -16,7 +16,10 @@
     "system-information",
     "electron"
   ],
-  "author": "Ankit Dhiman",
+  "author": {
+    "name": "Ankit Dhiman",
+    "email": "ankitdhiman4567@gmail.com"
+  },
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
