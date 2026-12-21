@@ -1,102 +1,21 @@
 # Corestat
 
-**A modern, cross-platform desktop system monitor.**
+**A modern, cross-platform desktop system information and resource monitor.**
 
-Corestat is an open-source desktop application built with Electron and React, designed to bring detailed hardware information, system statistics, and real-time resource monitoring into one clean, modern interface.
+Corestat is an open-source desktop application built with Electron and React, designed to bring detailed hardware specifications, system diagnostics, and real-time resource monitoring together in one clean, responsive interface.
 
-Monitor your system, explore hardware specifications, inspect running processes, and keep track of system resources — all from one place.
-
-[**Download for Linux & Windows**](https://github.com/Ankitdhiman0/corestat/releases/latest) · [Report a Bug](https://github.com/Ankitdhiman0/corestat/issues) · [Request a Feature](https://github.com/Ankitdhiman0/corestat/issues)
+[Download Latest Release](https://github.com/Ankitdhiman0/Corestat/releases/latest) · [Report a Bug](https://github.com/Ankitdhiman0/Corestat/issues) · [Request a Feature](https://github.com/Ankitdhiman0/Corestat/issues)
 
 ---
 
-## Downloads
+## Overview
 
-Get the latest version of Corestat for your desktop.
+Corestat gives you a unified view of your machine's hardware and live performance without clutter:
 
-### Latest Release — v1.0.0
-
-| Platform         | Package         | Download                                                                                               |
-| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------ |
-| Linux (64-bit)   | `.deb` · 108 MB | [Download](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.0.0/corestat-1.0.0-amd64.deb) |
-| Windows (64-bit) | `.exe` · 128 MB | [Download](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.0.0/corestat-1.0.0-setup.exe) |
-
-### Installation
-
-**Linux (Debian / Ubuntu)**
-
-Download the `.deb` package and install it:
-
-```bash
-sudo apt install ./corestat-1.0.0-amd64.deb
-```
-
-**Windows**
-
-Download the `.exe` installer, run it, and follow the installation wizard.
-
-### Checksums (SHA-256)
-
-Verify your downloaded files using these SHA-256 checksums.
-
-| File           | SHA-256                                                            |
-| -------------- | ------------------------------------------------------------------ |
-| Linux `.deb`   | `16eb16c9bf6d906ae97552cc546118250f1f8945362a91cfc6e751a8e91aea67` |
-| Windows `.exe` | `a41f398d8fcbac5e97a881d4feb94f1e29c774d33c2cc184e4c2586f01c14a6c` |
-
-**Verify on Linux:**
-
-```bash
-sha256sum corestat-1.0.0-amd64.deb
-```
-
-**Verify on Windows (Command Prompt):**
-
-```cmd
-certutil -hashfile corestat-1.0.0-setup.exe SHA256
-```
-
-### Previous Releases
-
-Find previous versions, release notes, and additional downloads on the [GitHub Releases page](https://github.com/Ankitdhiman0/Corestat/releases).
-
----
-
-## Features
-
-### System Overview
-
-- System information at a glance.
-- Hardware and operating system details.
-- Live system resource monitoring.
-
-### Hardware Information
-
-- Processor specifications and CPU utilization.
-- Memory capacity and usage.
-- Storage devices and disk information.
-- Graphics and GPU information.
-- Display specifications.
-- Battery status and health information.
-- Audio devices and configuration.
-- Connected USB devices.
-- Hardware sensors and temperature readings.
-
-### System Monitoring
-
-- Running process information.
-- Per-process CPU and memory usage.
-- Process search, sorting, and filtering.
-- Network information and statistics.
-- Real-time resource updates.
-
-### User Interface
-
-- Modern dark interface.
-- Sidebar-based navigation.
-- Responsive dashboard layout.
-- Interactive charts and visualizations.
-- Smooth navigation and animations.
+- **System Overview** — At-a-glance hardware summary, OS details, and real-time resource utilization.
+- **Hardware Inspection** — Detailed breakdown of CPU, memory, storage disks, GPU, displays, battery health, audio devices, USB peripherals, and thermal/hardware sensors.
+- **Live Process & Network Monitoring** — Inspect running processes with per-process CPU and memory usage, search, sorting, filtering, process termination, and live network interface statistics.
+- **Modern Desktop UI** — Dark-themed, sidebar-driven interface with interactive charts, smooth navigation, and responsive layouts.
 
 ---
 
@@ -106,52 +25,125 @@ Find previous versions, release notes, and additional downloads on the [GitHub R
 
 ---
 
-## Tech Stack
+## Downloads
 
-| Category           | Technologies              |
-| ------------------ | ------------------------- |
-| Frontend           | React, Vite               |
-| Styling            | Tailwind CSS              |
-| Icons              | Lucide React              |
-| Charts             | Recharts                  |
-| Desktop Framework  | Electron                  |
-| System Information | systeminformation         |
-| Communication      | Electron IPC, Preload API |
-| Development        | Node.js, npm, Git         |
+### Latest Release — v1.1.0
+
+| Platform         | Package           | Download                                                                                                         |
+| ---------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Windows (64-bit) | `.exe` · `<SIZE>` | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.1.0/corestat-1.1.0-setup.exe) |
+| Linux (64-bit)   | `.deb` · `<SIZE>` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.1.0/corestat-1.1.0-amd64.deb)   |
+
+All previous versions and release notes are available on the [GitHub Releases](https://github.com/Ankitdhiman0/Corestat/releases) page.
 
 ---
 
-## Getting Started
+## Installation
+
+### Windows
+
+1. Download `corestat-1.1.0-setup.exe` from the table above.
+2. Run the installer and follow the setup wizard.
+
+> **Note on Windows SmartScreen / Microsoft Edge Warnings**
+> Corestat is an independent open-source project and its Windows installer is currently unsigned (commercial code-signing certificates are costly for indie projects). Because new releases start with low download reputation, Edge or Windows Defender SmartScreen may show a warning:
+>
+> - **Microsoft Edge:** Hover over the blocked download → click **`...`** → **Keep** → **Show more** → **Keep anyway**.
+> - **Windows SmartScreen:** Click **More info** → **Run anyway**.
+>
+> You can verify the integrity of the downloaded file using its SHA-256 checksum below before running it.
+
+### Linux (Debian / Ubuntu)
+
+Download `corestat-1.1.0-amd64.deb` and install it via `apt`:
+
+```bash
+sudo apt install ./corestat-1.1.0-amd64.deb
+```
+
+---
+
+## Checksums (SHA-256)
+
+Verify your download against the official SHA-256 checksums before installation:
+
+| File                       | SHA-256     |
+| -------------------------- | ----------- |
+| `corestat-1.1.0-setup.exe` | `<SHA-256>` |
+| `corestat-1.1.0-amd64.deb` | `<SHA-256>` |
+
+**Windows (Command Prompt):**
+
+```cmd
+certutil -hashfile corestat-1.1.0-setup.exe SHA256
+```
+
+**Windows (PowerShell):**
+
+```powershell
+Get-FileHash .\corestat-1.1.0-setup.exe -Algorithm SHA256
+```
+
+**Linux:**
+
+```bash
+sha256sum corestat-1.1.0-amd64.deb
+```
+
+---
+
+## Platform Support
+
+| Platform | Status                    | Package Format |
+| -------- | ------------------------- | -------------- |
+| Windows  | Supported (64-bit)        | `.exe` (NSIS)  |
+| Linux    | Supported (Debian/Ubuntu) | `.deb`         |
+| macOS    | Not currently supported   | —              |
+
+_Note: Available hardware metrics and sensor readings depend on OS permissions and hardware support._
+
+---
+
+## Tech Stack
+
+| Layer              | Technologies                             |
+| ------------------ | ---------------------------------------- |
+| Desktop Runtime    | Electron, Node.js                        |
+| Frontend           | React, React Router, Vite                |
+| Styling & Icons    | Tailwind CSS, Lucide React, Simple Icons |
+| Data Visualization | Recharts                                 |
+| Motion             | GSAP, Lenis                              |
+| System Telemetry   | `systeminformation`                      |
+| IPC Architecture   | Electron IPC, Sandboxed Preload Bridge   |
+
+---
+
+## Security Architecture
+
+Corestat is built following Electron security best practices:
+
+- **Context Isolation** enabled across renderer windows.
+- **Node Integration** disabled in the renderer process.
+- **Sandboxed Renderer** with strictly scoped APIs exposed via `contextBridge`.
+- **Navigation & Link Hardening** restricting in-app navigation and safely routing external `https:` / `http:` links to the system browser.
+- **Content Security Policy (CSP)** enforced on the renderer.
+
+---
+
+## Local Development
 
 ### Prerequisites
 
-Make sure you have the following installed:
-
-- Node.js
+- [Node.js](https://nodejs.org/)
 - npm
 - Git
 
-### Clone the Repository
+### Setup
 
 ```bash
-git clone https://github.com/Ankitdhiman0/corestat.git
-```
-
-Navigate to the project directory:
-
-```bash
-cd corestat
-```
-
-Install dependencies:
-
-```bash
+git clone https://github.com/Ankitdhiman0/Corestat.git
+cd Corestat
 npm install
-```
-
-### Run in Development
-
-```bash
 npm run dev
 ```
 
@@ -162,9 +154,10 @@ npm run dev
 ```text
 corestat/
 ├── electron/
+│   ├── assets/
 │   ├── ipc/
-│   │   └── system.ipc.js
-│   │   └── windows.ipc.js
+│   │   ├── system.ipc.js
+│   │   └── window.ipc.js
 │   ├── services/
 │   │   ├── audio.service.js
 │   │   ├── battery.service.js
@@ -180,7 +173,7 @@ corestat/
 │   │   ├── process.service.js
 │   │   ├── sensor.service.js
 │   │   ├── system.service.js
-│   │   └── usb.service.js
+│   │   ├── usb.service.js
 │   │   └── window.service.js
 │   ├── main.js
 │   └── preload.js
@@ -195,7 +188,6 @@ corestat/
 │   ├── App.jsx
 │   ├── index.css
 │   └── main.jsx
-├── electron/assets/
 ├── index.html
 ├── package.json
 ├── vite.config.mjs
@@ -204,35 +196,9 @@ corestat/
 
 ---
 
-## Security
+## Contributing
 
-Corestat follows Electron security best practices:
-
-- Context isolation enabled.
-- Node integration disabled in the renderer.
-- Sandboxed renderer process.
-- Preload scripts for controlled API exposure.
-- IPC communication between the renderer and main process.
-
----
-
-## Platform Support
-
-| Platform | Availability               |
-| -------- | -------------------------- |
-| Linux    | Available (.deb)           |
-| Windows  | Available (.exe installer) |
-| macOS    | Not currently supported    |
-
-Hardware information and monitoring capabilities may vary depending on the operating system and hardware.
-
----
-
-## Project Status
-
-Corestat is actively under development. New features, improvements, and platform-specific enhancements are being worked on.
-
-Contributions, bug reports, and feature suggestions are welcome.
+Contributions, bug reports, and feature suggestions are always welcome. Feel free to open an [issue](https://github.com/Ankitdhiman0/Corestat/issues) or submit a pull request.
 
 ---
 
@@ -241,14 +207,14 @@ Contributions, bug reports, and feature suggestions are welcome.
 **Ankit Dhiman**
 
 - GitHub: [@Ankitdhiman0](https://github.com/Ankitdhiman0)
-- Portfolio: [ankitt.is-a.dev](https://ankitt.is-a.dev)
+- Website: [ankitt.is-a.dev](https://ankitt.is-a.dev)
 
 ---
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Corestat is open-source software licensed under the [MIT License](LICENSE).
 
 ---
 
-**If you find Corestat useful, consider giving the repository a ⭐ on GitHub!**
+If you find Corestat useful, consider giving the repository a ⭐ on GitHub!
