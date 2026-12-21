@@ -26,17 +26,14 @@ export default defineConfig(({ command }) => {
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-ancestors 'none'",
       ].join("; ");
 
   return {
     plugins: [
       react(),
       tailwindcss(),
-
       {
         name: "corestat-csp",
-
         transformIndexHtml() {
           return [
             {
@@ -45,7 +42,7 @@ export default defineConfig(({ command }) => {
                 "http-equiv": "Content-Security-Policy",
                 content: csp,
               },
-              injectTo: "head",
+              injectTo: "head-prepend",
             },
           ];
         },
