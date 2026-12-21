@@ -308,14 +308,6 @@ function Developer() {
             >
               LinkedIn
             </a>
-
-            <a
-              href="#dev-top"
-              className="inline-flex items-center gap-1 text-gray-500 transition-colors hover:text-fg"
-            >
-              Top
-              <ArrowUp size={12} />
-            </a>
           </div>
         </footer>
       </div>
