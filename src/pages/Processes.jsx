@@ -457,6 +457,10 @@ function Processes() {
     }
   };
 
+  if (loading) {
+    return <MainWireframe />;
+  }
+
   // UI
 
   return (
@@ -750,13 +754,7 @@ function Processes() {
             </thead>
 
             <tbody className="divide-y divide-line/70">
-              {loading ? (
-                <tr>
-                  <td>
-                    <MainWireframe />
-                  </td>
-                </tr>
-              ) : filteredProcesses.length === 0 ? (
+              {filteredProcesses.length === 0 ? (
                 <tr>
                   <td colSpan="10" className="py-16 text-center">
                     <Search size={20} className="mx-auto text-subtle" />

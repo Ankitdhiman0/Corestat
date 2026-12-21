@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Outlet } from "react-router-dom";
 
 import SideBar from "../components/global/SideBar";
@@ -7,9 +7,11 @@ import Header from "../components/global/Header";
 import MainWireframe from "../components/wireframes/MainWireframe";
 import SideBarWireframe from "../components/wireframes/SideBarWireframe";
 import SmoothScroll from "../components/global/SmoothScroll";
+import ScrollToTop from "../components/global/ScrollToTop";
 
 function MainLayout() {
   const [loading, setLoading] = useState(true);
+  const scrollRef = useRef(null);
 
   useEffect(() => {
     let mounted = true;
@@ -20,7 +22,6 @@ function MainLayout() {
 
         if (!monitoring) return;
 
-        // Wait until the first system snapshot is available
         const snapshot = await monitoring.getSnapshot();
 
         if (mounted && snapshot) {
@@ -59,8 +60,10 @@ function MainLayout() {
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header />
 
-        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-none">
-          <SmoothScroll>
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <ScrollToTop scrollRef={scrollRef} />
+
+          <SmoothScroll ref={scrollRef} className="scrollbar-none">
             <Outlet />
           </SmoothScroll>
         </div>

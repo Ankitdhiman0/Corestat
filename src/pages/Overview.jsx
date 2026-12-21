@@ -212,9 +212,7 @@ function Overview() {
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(false);
 
-  // ----------------------------------------------
   // Monitoring subscription (throttled to 1 update / second)
-  // ----------------------------------------------
 
   useEffect(() => {
     const monitoring = window.corestat?.monitoring;
@@ -318,9 +316,7 @@ function Overview() {
     };
   }, []);
 
-  // ----------------------------------------------
   // Normalize snapshot data
-  // ----------------------------------------------
 
   const device = snapshot?.device || {};
   const cpu = snapshot?.cpu || {};
@@ -331,9 +327,7 @@ function Overview() {
   const processes = snapshot?.processes || [];
   const hardware = snapshot?.hardware || {};
 
-  // ----------------------------------------------
   // Performance history
-  // ----------------------------------------------
 
   // Recomputed only when history changes (once per second) or the range changes.
   const chartData = useMemo(() => {
@@ -358,9 +352,7 @@ function Overview() {
       .sort((a, b) => a.timestamp - b.timestamp);
   }, [history, range]);
 
-  // ----------------------------------------------
   // Hardware summary rows
-  // ----------------------------------------------
 
   const hardwareRows = [
     {
@@ -419,17 +411,13 @@ function Overview() {
     },
   ];
 
-  // ----------------------------------------------
   // GPU and storage calculations
-  // ----------------------------------------------
 
   const gpuUsage = gpu.usage ?? null;
 
   const storageUsage = storage.usage ?? null;
 
-  // ----------------------------------------------
   // Render
-  // ----------------------------------------------
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
@@ -745,10 +733,13 @@ function Overview() {
               Hardware Summary
             </h2>
 
-            <button className="flex items-center gap-1 font-body text-[10px] text-lime transition-colors hover:text-fg">
+            <Link
+              to="/hardware"
+              className="flex items-center gap-1 font-body text-[10px] text-lime transition-colors hover:text-fg"
+            >
               Full Inventory
               <ChevronRight size={12} />
-            </button>
+            </Link>
           </div>
 
           <div>
@@ -777,10 +768,13 @@ function Overview() {
               Top Resource-Consuming Processes
             </h2>
 
-            <button className="flex items-center gap-1 font-body text-[10px] text-lime transition-colors hover:text-fg">
+            <Link
+              to="/processes"
+              className="flex items-center gap-1 font-body text-[10px] text-lime transition-colors hover:text-fg"
+            >
               Manage Processes
               <ChevronRight size={12} />
-            </button>
+            </Link>
           </div>
 
           <div className="overflow-x-auto">

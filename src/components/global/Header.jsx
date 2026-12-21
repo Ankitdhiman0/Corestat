@@ -56,7 +56,9 @@ const formatOSName = (osInfo) => {
 
   const platform = osInfo.platform?.toLowerCase();
 
-  if (platform === "win32") return "Windows";
+  if (platform === "windows" || platform === "win32") {
+    return osInfo.distro || "Windows";
+  }
 
   if (platform === "linux") {
     return (
@@ -65,7 +67,7 @@ const formatOSName = (osInfo) => {
     );
   }
 
-  return "Unknown OS";
+  return osInfo.distro || "Unknown OS";
 };
 
 // Window controls
