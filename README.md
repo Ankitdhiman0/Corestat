@@ -67,10 +67,10 @@ sudo apt install ./corestat-1.1.0-amd64.deb
 
 Verify your download against the official SHA-256 checksums before installation:
 
-| File                       | SHA-256     |
-| -------------------------- | ----------- |
-| `corestat-1.1.0-setup.exe` | `<SHA-256>` |
-| `corestat-1.1.0-amd64.deb` | `<SHA-256>` |
+| File                       | SHA-256                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `corestat-1.1.0-setup.exe` | `2a4be27fdf77763e533ea0e0b053744deeb4710e8176cd1432c074a208583152` |
+| `corestat-1.1.0-amd64.deb` | `<SHA-256>`                                                        |
 
 **Windows (Command Prompt):**
 
