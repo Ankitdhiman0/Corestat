@@ -1,7 +1,7 @@
 const si = require("systeminformation");
 const fs = require("fs");
 const path = require("path");
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
 const { promisify } = require("util");
 
 const execFileAsync = promisify(execFile);
@@ -10,6 +10,35 @@ const EXEC_OPTIONS = {
   timeout: 3500,
   maxBuffer: 2 * 1024 * 1024,
   windowsHide: true,
+};
+
+const EDID_VENDORS = {
+  DEL: "Dell",
+  SAM: "Samsung",
+  SDC: "Samsung Display",
+  LGD: "LG Display",
+  GSM: "LG Electronics",
+  BOE: "BOE",
+  AUO: "AU Optronics",
+  CMN: "Innolux",
+  IVO: "InfoVision",
+  NCP: "CEC Panda",
+  CSO: "CSOT",
+  JDI: "Japan Display",
+  ACR: "Acer",
+  ACI: "ASUS",
+  AUS: "ASUS",
+  HPN: "HP",
+  HPQ: "HP",
+  LEN: "Lenovo",
+  APP: "Apple",
+  PHL: "Philips",
+  BNQ: "BenQ",
+  SHP: "Sharp",
+  SNY: "Sony",
+  VSC: "ViewSonic",
+  MEI: "Panasonic",
+  SEC: "Seiko Epson",
 };
 
 // Helper Functions
@@ -137,29 +166,7 @@ function parseEDID(buffer) {
     .join("");
 
   // Convert manufacturer code into readable name
-  const vendors = {
-    DEL: "Dell",
-    SAM: "Samsung",
-    SDC: "Samsung Display",
-    LGD: "LG Display",
-    GSM: "LG Electronics",
-    BOE: "BOE",
-    AUO: "AU Optronics",
-    ACR: "Acer",
-    ACI: "ASUS",
-    AUS: "ASUS",
-    HPN: "HP",
-    HPQ: "HP",
-    LEN: "Lenovo",
-    APP: "Apple",
-    PHL: "Philips",
-    BNQ: "BenQ",
-    SHP: "Sharp",
-    SNY: "Sony",
-    VSC: "ViewSonic",
-  };
-
-  const vendor = vendors[vendorId] || vendorId;
+  const vendor = EDID_VENDORS[vendorId] || vendorId;
 
   // Product code
   const productCode = buffer
@@ -497,122 +504,399 @@ async function getLinuxXrandr() {
   return displays;
 }
 
-// Windows Display Information
+// Windows Display Information (Persistent PowerShell Worker)
 
-async function getWindowsDisplays() {
-  const script = `
-$ErrorActionPreference = 'SilentlyContinue'
+let _winDispWorker = null;
+let _winDispBusy = false;
+let _winDispCache = null;
+let _winDispIdleTimer = null;
 
-Add-Type -AssemblyName System.Windows.Forms
-
-$ids = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorID)
-$params = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams)
-$conns = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorConnectionParams)
-$brightness = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBrightness)
-$controllers = @(Get-CimInstance Win32_VideoController)
-
-function Decode($value) {
-    if (-not $value) { return $null }
-
-    $result = ($value | Where-Object { $_ -ne 0 } |
-        ForEach-Object { [char]$_ }) -join ''
-
-    return $result.Trim()
+function _stopWindowsDispWorker() {
+  if (_winDispIdleTimer) {
+    clearTimeout(_winDispIdleTimer);
+    _winDispIdleTimer = null;
+  }
+  if (!_winDispWorker) return;
+  const worker = _winDispWorker;
+  _winDispWorker = null;
+  try {
+    if (worker.stdin && !worker.stdin.destroyed) {
+      worker.stdin.write("EXIT\n");
+      worker.stdin.end();
+    }
+  } catch {
+    // ignore cleanup errors
+  }
+  try {
+    worker.kill();
+  } catch {
+    // ignore cleanup errors
+  }
 }
 
-$screens = @(
-    [System.Windows.Forms.Screen]::AllScreens |
-    ForEach-Object {
-        [PSCustomObject]@{
-            deviceName = $_.DeviceName
-            primary = $_.Primary
-            width = $_.Bounds.Width
-            height = $_.Bounds.Height
-            x = $_.Bounds.X
-            y = $_.Bounds.Y
-            bitsPerPixel = $_.BitsPerPixel
-        }
+function _scheduleWindowsDispIdleStop() {
+  if (_winDispIdleTimer) clearTimeout(_winDispIdleTimer);
+  _winDispIdleTimer = setTimeout(() => {
+    if (!_winDispBusy) {
+      _stopWindowsDispWorker();
     }
-)
+  }, 60000);
+  if (typeof _winDispIdleTimer.unref === "function") {
+    _winDispIdleTimer.unref();
+  }
+}
 
-$monitors = @(
-    $ids | ForEach-Object {
-        $id = $_.InstanceName
+function _ensureWindowsDispWorker() {
+  if (_winDispWorker && !_winDispWorker.killed) {
+    return _winDispWorker;
+  }
 
-        $p = $params | Where-Object {
-            $_.InstanceName -eq $id
-        } | Select-Object -First 1
+  const psScript = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'SilentlyContinue'
+try { Add-Type -AssemblyName System.Windows.Forms } catch {}
 
-        $c = $conns | Where-Object {
-            $_.InstanceName -eq $id
-        } | Select-Object -First 1
+$csharp = @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
-        $b = $brightness | Where-Object {
-            $_.InstanceName -eq $id
-        } | Select-Object -First 1
-
-        [PSCustomObject]@{
-            instanceName = $id
-            vendorId = Decode $_.ManufacturerName
-            model = Decode $_.UserFriendlyName
-            productCode = Decode $_.ProductCodeID
-            serialNumber = Decode $_.SerialNumberID
-            week = $_.WeekOfManufacture
-            year = $_.YearOfManufacture
-            widthCm = if ($p) { $p.MaxHorizontalImageSize } else { $null }
-            heightCm = if ($p) { $p.MaxVerticalImageSize } else { $null }
-            digital = if ($p) { [bool]($p.VideoInputType -eq 1) } else { $null }
-            videoTech = if ($c) { $c.VideoOutputTechnology } else { $null }
-            brightness = if ($b) { $b.CurrentBrightness } else { $null }
-        }
+public class CorestatWinDisplay {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct DEVMODE {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string dmDeviceName;
+        public ushort dmSpecVersion;
+        public ushort dmDriverVersion;
+        public ushort dmSize;
+        public ushort dmDriverExtra;
+        public uint dmFields;
+        public int dmPositionX;
+        public int dmPositionY;
+        public uint dmDisplayOrientation;
+        public uint dmDisplayFixedOutput;
+        public short dmColor;
+        public short dmDuplex;
+        public short dmYResolution;
+        public short dmTTOption;
+        public short dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string dmFormName;
+        public ushort dmLogPixels;
+        public uint dmBitsPerPel;
+        public uint dmPelsWidth;
+        public uint dmPelsHeight;
+        public uint dmDisplayFlags;
+        public uint dmDisplayFrequency;
+        public uint dmICMMethod;
+        public uint dmICMIntent;
+        public uint dmMediaType;
+        public uint dmDitherType;
+        public uint dmReserved1;
+        public uint dmReserved2;
+        public uint dmPanningWidth;
+        public uint dmPanningHeight;
     }
-)
 
-$gpu = @(
-    $controllers | ForEach-Object {
-        [PSCustomObject]@{
-            name = $_.Name
-            width = $_.CurrentHorizontalResolution
-            height = $_.CurrentVerticalResolution
-            refreshRate = $_.CurrentRefreshRate
-            maxRefreshRate = $_.MaxRefreshRate
-            bitsPerPixel = $_.CurrentBitsPerPixel
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool EnumDisplaySettingsW(string lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode);
+
+    public static object GetDisplayInfo(string deviceName) {
+        DEVMODE cur = new DEVMODE();
+        cur.dmSize = (ushort)Marshal.SizeOf(typeof(DEVMODE));
+        bool hasCur = EnumDisplaySettingsW(deviceName, -1, ref cur);
+
+        var modes = new List<object>();
+        DEVMODE m = new DEVMODE();
+        m.dmSize = (ushort)Marshal.SizeOf(typeof(DEVMODE));
+        int i = 0;
+        while (EnumDisplaySettingsW(deviceName, i, ref m)) {
+            modes.Add(new {
+                w = (int)m.dmPelsWidth,
+                h = (int)m.dmPelsHeight,
+                hz = (int)m.dmDisplayFrequency
+            });
+            i++;
+            if (i > 1000) break;
         }
-    }
-)
 
-[PSCustomObject]@{
-    monitors = $monitors
-    screens = $screens
-    controllers = $gpu
-} | ConvertTo-Json -Depth 4 -Compress
-`;
+        return new {
+            hasCur = hasCur,
+            x = hasCur ? cur.dmPositionX : 0,
+            y = hasCur ? cur.dmPositionY : 0,
+            orientation = hasCur ? (int)cur.dmDisplayOrientation : -1,
+            width = hasCur ? (int)cur.dmPelsWidth : 0,
+            height = hasCur ? (int)cur.dmPelsHeight : 0,
+            hz = hasCur ? (int)cur.dmDisplayFrequency : 0,
+            bpp = hasCur ? (int)cur.dmBitsPerPel : 0,
+            modes = modes
+        };
+    }
+}
+"@
+try { Add-Type -TypeDefinition $csharp -Language CSharp } catch {}
+
+function Decode($value) {
+  if (-not $value) { return $null }
+  $result = ($value | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ }) -join ''
+  $trimmed = $result.Trim()
+  if ($trimmed) { return $trimmed } else { return $null }
+}
+
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line -or $line -eq 'EXIT') { break }
+
+  $ids = @()
+  $params = @()
+  $conns = @()
+  $brightness = @()
+  $controllers = @()
+  $screens = @()
+
+  try { $ids = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorID | Where-Object { $_.Active -ne $false }) } catch {}
+  try { $params = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams) } catch {}
+  try { $conns = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorConnectionParams) } catch {}
+  try { $brightness = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBrightness) } catch {}
+  try { $controllers = @(Get-CimInstance -ClassName Win32_VideoController) } catch {}
 
   try {
-    const { stdout } = await execFileAsync(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", script],
-      EXEC_OPTIONS,
-    );
+    $screens = @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object {
+      $dev = $_.DeviceName
+      $extra = $null
+      try { $extra = [CorestatWinDisplay]::GetDisplayInfo($dev) } catch {}
+      [PSCustomObject]@{
+        deviceName = $dev
+        primary = $_.Primary
+        width = $_.Bounds.Width
+        height = $_.Bounds.Height
+        x = $_.Bounds.X
+        y = $_.Bounds.Y
+        bitsPerPixel = $_.BitsPerPixel
+        extra = $extra
+      }
+    })
+  } catch {}
 
-    const result = JSON.parse(stdout || "{}");
+  $monitors = @($ids | ForEach-Object {
+    $id = $_.InstanceName
+    $p = $params | Where-Object { $_.InstanceName -eq $id } | Select-Object -First 1
+    $c = $conns | Where-Object { $_.InstanceName -eq $id } | Select-Object -First 1
+    $b = $brightness | Where-Object { $_.InstanceName -eq $id } | Select-Object -First 1
 
-    function toArray(value) {
-      if (!value) return [];
-      return Array.isArray(value) ? value : [value];
+    $edidBase64 = $null
+    try {
+      $regSub = ($id -replace '_\\d+$', '')
+      $regPath = "HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\$regSub\\Device Parameters"
+      if (Test-Path $regPath) {
+        $edidBytes = (Get-ItemProperty -Path $regPath -Name EDID).EDID
+        if ($edidBytes -and $edidBytes.Length -ge 128) {
+          $edidBase64 = [Convert]::ToBase64String([byte[]]$edidBytes)
+        }
+      }
+    } catch {}
+
+    [PSCustomObject]@{
+      instanceName = $id
+      vendorId = Decode $_.ManufacturerName
+      model = Decode $_.UserFriendlyName
+      productCode = Decode $_.ProductCodeID
+      serialNumber = Decode $_.SerialNumberID
+      week = $_.WeekOfManufacture
+      year = $_.YearOfManufacture
+      widthCm = if ($p) { $p.MaxHorizontalImageSize } else { $null }
+      heightCm = if ($p) { $p.MaxVerticalImageSize } else { $null }
+      digital = if ($p) { [bool]($p.VideoInputType -eq 1) } else { $null }
+      videoTech = if ($c) { $c.VideoOutputTechnology } else { $null }
+      brightness = if ($b) { $b.CurrentBrightness } else { $null }
+      edidBase64 = $edidBase64
+    }
+  })
+
+  $gpu = @($controllers | ForEach-Object {
+    [PSCustomObject]@{
+      name = $_.Name
+      width = $_.CurrentHorizontalResolution
+      height = $_.CurrentVerticalResolution
+      refreshRate = $_.CurrentRefreshRate
+      maxRefreshRate = $_.MaxRefreshRate
+      bitsPerPixel = $_.CurrentBitsPerPixel
+    }
+  })
+
+  $out = @{
+    monitors = @($monitors)
+    screens = @($screens)
+    controllers = @($gpu)
+  } | ConvertTo-Json -Depth 6 -Compress
+
+  [Console]::Out.WriteLine($out)
+  [Console]::Out.Flush()
+}
+`;
+
+  const encoded = Buffer.from(psScript, "utf16le").toString("base64");
+  const worker = spawn(
+    "powershell.exe",
+    [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-EncodedCommand",
+      encoded,
+    ],
+    {
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "ignore"],
+    },
+  );
+
+  if (typeof worker.unref === "function") {
+    worker.unref();
+  }
+
+  worker._stdoutBuf = "";
+  worker._isWarm = false;
+  worker._pendingResolve = null;
+  worker._pendingReject = null;
+
+  worker.stdout.on("data", (chunk) => {
+    worker._stdoutBuf += chunk.toString("utf8");
+    let newlineIdx;
+    while ((newlineIdx = worker._stdoutBuf.indexOf("\n")) !== -1) {
+      const line = worker._stdoutBuf.slice(0, newlineIdx).trim();
+      worker._stdoutBuf = worker._stdoutBuf.slice(newlineIdx + 1);
+      if (line.startsWith("{") && worker._pendingResolve) {
+        worker._isWarm = true;
+        const resolve = worker._pendingResolve;
+        worker._pendingResolve = null;
+        worker._pendingReject = null;
+        resolve(line);
+      }
+    }
+  });
+
+  const handleExit = () => {
+    if (_winDispWorker === worker) {
+      _winDispWorker = null;
+    }
+    if (worker._pendingReject) {
+      const reject = worker._pendingReject;
+      worker._pendingResolve = null;
+      worker._pendingReject = null;
+      reject(new Error("PowerShell display worker exited"));
+    }
+  };
+
+  worker.on("error", handleExit);
+  worker.on("exit", handleExit);
+
+  _winDispWorker = worker;
+  return worker;
+}
+
+function toArray(value) {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function buildWindowsModes(rawModes) {
+  const map = new Map();
+  let maxHz = 0;
+
+  for (const m of toArray(rawModes)) {
+    const w = Number(m?.w);
+    const h = Number(m?.h);
+    const hz = Number(m?.hz);
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+      continue;
     }
 
-    return {
-      monitors: toArray(result.monitors),
+    const key = `${w}x${h}`;
+    if (!map.has(key)) {
+      map.set(key, { width: w, height: h, refreshRates: [] });
+    }
+    if (Number.isFinite(hz) && hz > 0) {
+      const entry = map.get(key);
+      if (!entry.refreshRates.includes(hz)) {
+        entry.refreshRates.push(hz);
+      }
+      if (hz > maxHz) maxHz = hz;
+    }
+  }
+
+  const modes = Array.from(map.values())
+    .map((m) => ({
+      ...m,
+      refreshRates: m.refreshRates.sort((a, b) => b - a),
+    }))
+    .sort((a, b) => b.width * b.height - a.width * a.height);
+
+  return { modes, maxRefreshRate: maxHz || null };
+}
+
+async function getWindowsDisplays() {
+  if (_winDispBusy && _winDispCache) {
+    return _winDispCache;
+  }
+
+  _winDispBusy = true;
+  try {
+    const worker = _ensureWindowsDispWorker();
+    const timeoutMs = worker._isWarm ? 5000 : 12000;
+
+    const rawJson = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        worker._pendingResolve = null;
+        worker._pendingReject = null;
+        _stopWindowsDispWorker();
+        reject(new Error("PowerShell display worker timeout"));
+      }, timeoutMs);
+
+      worker._pendingResolve = (line) => {
+        clearTimeout(timer);
+        resolve(line);
+      };
+      worker._pendingReject = (err) => {
+        clearTimeout(timer);
+        reject(err);
+      };
+
+      worker.stdin.write("1\n");
+    });
+
+    const result = JSON.parse(rawJson || "{}");
+    const formatted = {
+      monitors: toArray(result.monitors).map((m) => {
+        let edid = null;
+        if (m?.edidBase64) {
+          try {
+            edid = parseEDID(Buffer.from(m.edidBase64, "base64"));
+          } catch {
+            edid = null;
+          }
+        }
+        return { ...m, edid };
+      }),
       screens: toArray(result.screens),
       controllers: toArray(result.controllers),
     };
+
+    _winDispCache = formatted;
+    _scheduleWindowsDispIdleStop();
+    return formatted;
   } catch {
-    return {
-      monitors: [],
-      screens: [],
-      controllers: [],
-    };
+    return (
+      _winDispCache || {
+        monitors: [],
+        screens: [],
+        controllers: [],
+      }
+    );
+  } finally {
+    _winDispBusy = false;
   }
 }
 
@@ -836,44 +1120,58 @@ async function getDisplayInfo() {
         if (monitor) {
           sources.push("windows-wmi");
 
-          vendorId = monitor.vendorId || null;
-          model = monitor.model || model;
-          productCode = monitor.productCode || null;
+          const edid = monitor.edid || null;
+          if (edid) {
+            sources.push("windows-edid");
 
-          serialNumber = monitor.serialNumber || serialNumber;
+            vendorId = edid.vendorId || null;
+            vendor = edid.vendor || vendor;
+            model =
+              edid.model ||
+              monitor.model ||
+              (/generic pnp monitor/i.test(model || "") && edid.productCode
+                ? `${edid.vendorId || ""} ${edid.productCode}`.trim()
+                : model);
+            productCode = edid.productCode || monitor.productCode || null;
+            serialNumber =
+              edid.serialNumber || monitor.serialNumber || serialNumber;
+            manufactured = edid.manufactured || null;
+            edidVersion = edid.edidVersion || null;
+            digital = edid.digital ?? null;
+            colorDepth = edid.colorDepth ?? null;
 
-          if (vendorId) {
-            const vendors = {
-              DEL: "Dell",
-              SAM: "Samsung",
-              SDC: "Samsung Display",
-              LGD: "LG Display",
-              GSM: "LG Electronics",
-              BOE: "BOE",
-              AUO: "AU Optronics",
-              ACR: "Acer",
-              ACI: "ASUS",
-              AUS: "ASUS",
-              HPN: "HP",
-              HPQ: "HP",
-              LEN: "Lenovo",
-            };
+            widthMm = edid.widthMm || widthMm;
+            heightMm = edid.heightMm || heightMm;
+            widthCm = edid.widthCm || widthCm;
+            heightCm = edid.heightCm || heightCm;
 
-            vendor = vendors[vendorId] || vendorId;
-          }
+            resolutionWidth = edid.nativeWidth || resolutionWidth;
+            resolutionHeight = edid.nativeHeight || resolutionHeight;
+            refreshRate = refreshRate ?? edid.nativeRefreshRate;
+            maxRefreshRate = edid.maxRefreshRate || maxRefreshRate;
+          } else {
+            vendorId = monitor.vendorId || null;
+            model = monitor.model || model;
+            productCode = monitor.productCode || null;
+            serialNumber = monitor.serialNumber || serialNumber;
 
-          if (monitor.year > 1990) {
-            manufactured = {
-              week: monitor.week > 0 ? monitor.week : null,
-              year: monitor.year,
-            };
-          }
+            if (vendorId) {
+              vendor = EDID_VENDORS[vendorId] || vendorId;
+            }
 
-          if (monitor.widthCm > 0) widthCm = monitor.widthCm;
-          if (monitor.heightCm > 0) heightCm = monitor.heightCm;
+            if (monitor.year > 1990) {
+              manufactured = {
+                week: monitor.week > 0 ? monitor.week : null,
+                year: monitor.year,
+              };
+            }
 
-          if (monitor.digital != null) {
-            digital = monitor.digital;
+            if (monitor.widthCm > 0) widthCm = monitor.widthCm;
+            if (monitor.heightCm > 0) heightCm = monitor.heightCm;
+
+            if (monitor.digital != null) {
+              digital = monitor.digital;
+            }
           }
 
           const connections = {
@@ -890,7 +1188,10 @@ async function getDisplayInfo() {
             2147483648: "Internal",
           };
 
-          connection = connection || connections[monitor.videoTech] || null;
+          const wmiConn = connections[monitor.videoTech] || null;
+          if (!connection || /^internal$/i.test(connection)) {
+            connection = wmiConn || connection;
+          }
 
           if (monitor.brightness != null) {
             brightness = {
@@ -901,6 +1202,7 @@ async function getDisplayInfo() {
 
         if (screen) {
           sources.push("windows-screen");
+          enabled = true;
 
           if (screen.primary) main = true;
 
@@ -916,12 +1218,51 @@ async function getDisplayInfo() {
             x: screen.x,
             y: screen.y,
           };
+
+          const extra = screen.extra;
+          if (extra) {
+            if (extra.hasCur) {
+              position = { x: extra.x, y: extra.y };
+              if (extra.width > 0 && extra.height > 0) {
+                currentWidth = extra.width;
+                currentHeight = extra.height;
+              }
+              if (extra.hz > 0) {
+                refreshRate = extra.hz;
+              }
+              if (extra.bpp > 0) {
+                pixelDepth = extra.bpp;
+              }
+              const orientations = {
+                0: "normal",
+                1: "left",
+                2: "inverted",
+                3: "right",
+              };
+              rotation = orientations[extra.orientation] || rotation;
+            }
+
+            if (Array.isArray(extra.modes) && extra.modes.length > 0) {
+              const parsedModes = buildWindowsModes(extra.modes);
+              if (parsedModes.modes.length > 0) {
+                supportedModes = parsedModes.modes;
+              }
+              if (parsedModes.maxRefreshRate) {
+                maxRefreshRate = Math.max(
+                  maxRefreshRate || 0,
+                  parsedModes.maxRefreshRate,
+                );
+              }
+            }
+          }
         }
 
         if (controller) {
           refreshRate = refreshRate || controller.refreshRate || null;
 
-          maxRefreshRate = controller.maxRefreshRate || maxRefreshRate;
+          maxRefreshRate =
+            Math.max(maxRefreshRate || 0, controller.maxRefreshRate || 0) ||
+            null;
 
           pixelDepth = pixelDepth || controller.bitsPerPixel;
         }

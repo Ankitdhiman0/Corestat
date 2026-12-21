@@ -1192,77 +1192,374 @@ async function getLinuxAudioPorts() {
   return devices;
 }
 
-// WINDOWS: UNIFIED FAST POWERSHELL COLLECTOR
-// Reads active MMDevices audio endpoints + PnP devices
-// in a single PowerShell call.
+// WINDOWS: PERSISTENT CORE AUDIO + BFS 3.5MM JACK + FAST WIN32_PNPENTITY COLLECTOR
 
-const WINDOWS_COLLECTOR_SCRIPT = `
+const WINDOWS_PERSISTENT_SCRIPT = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$audioEndpoints = @()
-$mmRoot = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio'
-foreach ($flow in @('Render', 'Capture')) {
-  $flowPath = Join-Path $mmRoot $flow
-  if (Test-Path $flowPath) {
-    Get-ChildItem -Path $flowPath | ForEach-Object {
-      $state = (Get-ItemProperty -Path $_.PSPath -Name 'DeviceState').DeviceState
-      if ($state -eq 1) {
-        $propPath = Join-Path $_.PSPath 'Properties'
-        $props = Get-ItemProperty -Path $propPath
-        $friendly = $props.'{a45c254e-df1c-4efd-8020-67d146a850e0},2'
-        $adapter  = $props.'{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
-        $inst     = $props.'{b3f8fa53-0004-438e-9003-51a46e139bfc},2'
-        $form     = $props.'{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},0'
-        $audioEndpoints += [PSCustomObject]@{
-          Id         = $_.PSChildName
-          Flow       = $flow
-          State      = [int]$state
-          Name       = [string]$friendly
-          Adapter    = [string]$adapter
-          InstanceId = [string]$inst
-          FormFactor = if ($null -ne $form) { [int]$form } else { 10 }
-        }
-      }
+$csharp = @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+public class CorestatWinUsbAudio {
+    [StructLayout(LayoutKind.Sequential)]
+    struct PROPERTYKEY {
+        public Guid fmtid;
+        public uint pid;
     }
-  }
+
+    [StructLayout(LayoutKind.Explicit)]
+    struct PROPVARIANT {
+        [FieldOffset(0)] public ushort vt;
+        [FieldOffset(8)] public IntPtr ptr;
+        [FieldOffset(8)] public uint uintVal;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KSJACK_DESCRIPTION {
+        public uint ChannelMapping;
+        public uint Color;
+        public int ConnectionType;
+        public int GeoLocation;
+        public int GenLocation;
+        public int PortConnection;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool IsConnected;
+    }
+
+    [DllImport("ole32.dll")]
+    static extern int PropVariantClear(ref PROPVARIANT pvar);
+
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    class MMDeviceEnumeratorCom {}
+
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDeviceEnumerator {
+        int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IMMDeviceCollection ppDevices);
+        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppEndpoint);
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string pwstrId, out IMMDevice ppDevice);
+        int RegisterEndpointNotificationCallback(IntPtr pClient);
+        int UnregisterEndpointNotificationCallback(IntPtr pClient);
+    }
+
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDeviceCollection {
+        int GetCount(out int pcDevices);
+        int Item(int nDevice, out IMMDevice ppDevice);
+    }
+
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDevice {
+        int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+        int OpenPropertyStore(int stgmAccess, out IPropertyStore ppProperties);
+        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string ppstrId);
+        int GetState(out int pdwState);
+    }
+
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+        int GetCount(out int cProps);
+        int GetAt(int iProp, out PROPERTYKEY pkey);
+        int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+        int SetValue(ref PROPERTYKEY key, ref PROPVARIANT pv);
+        int Commit();
+    }
+
+    [ComImport, Guid("2A07407E-6497-4A18-9787-32F79BD0D98F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDeviceTopology {
+        int GetConnectorCount(out int pCount);
+        int GetConnector(int nIndex, out IConnector ppConnector);
+        int GetSubunitCount(out int pCount);
+        int GetSubunit(int nIndex, out IntPtr ppSubunit);
+        int GetPartById(int nId, out IntPtr ppPart);
+        int GetDeviceId([MarshalAs(UnmanagedType.LPWStr)] out string ppwstrDeviceId);
+        int GetSignalPath(IntPtr pIPartFrom, IntPtr pIPartTo, [MarshalAs(UnmanagedType.Bool)] bool bRejectMixedPaths, out IntPtr ppParts);
+    }
+
+    [ComImport, Guid("9C2C4058-23F5-41DE-877A-DF3AF236A09E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IConnector {
+        int GetType(out int pType);
+        int GetDataFlow(out int pFlow);
+        int ConnectTo(IConnector pConnectTo);
+        int Disconnect();
+        int IsConnected([MarshalAs(UnmanagedType.Bool)] out bool pbConnected);
+        int GetConnectedTo(out IConnector ppConTo);
+        int GetConnectorIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string ppwstrConnectorId);
+        int GetDeviceIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string ppwstrDeviceId);
+    }
+
+    [ComImport, Guid("AE2DE0E4-5BCA-4F2D-AA46-5D13F8FDB3A9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPart {
+        int GetName([MarshalAs(UnmanagedType.LPWStr)] out string ppwstrName);
+        int GetLocalId(out uint pnId);
+        int GetGlobalId([MarshalAs(UnmanagedType.LPWStr)] out string ppwstrGlobalId);
+        int GetPartType(out int pPartType);
+        int GetSubType(out Guid pSubType);
+        int GetControlInterfaceCount(out uint pCount);
+        int GetControlInterface(uint nIndex, out IntPtr ppInterface);
+        int EnumPartsIncoming(out IntPtr ppParts);
+        int EnumPartsOutgoing(out IntPtr ppParts);
+        int GetTopologyObject(out IDeviceTopology ppTopology);
+        int Activate(int dwClsContext, ref Guid refiid, [MarshalAs(UnmanagedType.IUnknown)] out object ppvObject);
+        int RegisterControlChangeCallback(ref Guid refguidControl, IntPtr pNotify);
+        int UnregisterControlChangeCallback(IntPtr pNotify);
+    }
+
+    [ComImport, Guid("4509F757-2D46-4637-8E62-CE7DB944F57B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IKsJackDescription {
+        int GetJackCount(out uint pcJacks);
+        int GetJackDescription(uint nJack, out KSJACK_DESCRIPTION pDescription);
+    }
+
+    static readonly PROPERTYKEY PKEY_FriendlyName = new PROPERTYKEY {
+        fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14
+    };
+    static readonly PROPERTYKEY PKEY_DeviceDesc = new PROPERTYKEY {
+        fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 2
+    };
+    static readonly PROPERTYKEY PKEY_AdapterName = new PROPERTYKEY {
+        fmtid = new Guid("026e516e-b814-414b-83cd-856d6fef4822"), pid = 2
+    };
+    static readonly PROPERTYKEY PKEY_InstanceId = new PROPERTYKEY {
+        fmtid = new Guid("b3f8fa53-0004-438e-9003-51a46e139bfc"), pid = 2
+    };
+    static readonly PROPERTYKEY PKEY_FormFactor = new PROPERTYKEY {
+        fmtid = new Guid("1da5d803-d492-4edd-8c23-e0c0ffee7f0e"), pid = 0
+    };
+
+    static string ReadPropStr(IPropertyStore store, PROPERTYKEY key) {
+        PROPVARIANT pv = new PROPVARIANT();
+        try {
+            if (store.GetValue(ref key, out pv) == 0 && pv.vt == 31 && pv.ptr != IntPtr.Zero) {
+                return Marshal.PtrToStringUni(pv.ptr);
+            }
+        } catch {}
+        finally { PropVariantClear(ref pv); }
+        return null;
+    }
+
+    static int ReadPropInt(IPropertyStore store, PROPERTYKEY key, int fallback) {
+        PROPVARIANT pv = new PROPVARIANT();
+        try {
+            if (store.GetValue(ref key, out pv) == 0 && (pv.vt == 19 || pv.vt == 23)) {
+                return (int)pv.uintVal;
+            }
+        } catch {}
+        finally { PropVariantClear(ref pv); }
+        return fallback;
+    }
+
+    static void InspectConnector(IConnector hc, Guid iidJack, string epFlow, string adapter, string epName, string instId, List<object> jacks, HashSet<string> seenJackIds) {
+        try {
+            int cType = 0;
+            hc.GetType(out cType);
+            // 1 = Physical_Internal, 2 = Physical_External
+            if (cType != 2 && cType != 1) return;
+
+            int cFlow = 0; // 0 = In (Microphone), 1 = Out (Headphones/Speakers)
+            hc.GetDataFlow(out cFlow);
+
+            var part = hc as IPart;
+            if (part == null) return;
+
+            string globalId = null;
+            part.GetGlobalId(out globalId);
+            string partName = null;
+            part.GetName(out partName);
+
+            object jackObj;
+            if (part.Activate(23, ref iidJack, out jackObj) != 0 || jackObj == null) return;
+            var jackDesc = (IKsJackDescription)jackObj;
+
+            uint jackCount = 0;
+            if (jackDesc.GetJackCount(out jackCount) != 0 || jackCount == 0) return;
+
+            for (uint j = 0; j < jackCount; j++) {
+                KSJACK_DESCRIPTION desc;
+                if (jackDesc.GetJackDescription(j, out desc) != 0) continue;
+                // PortConnection: 0 = Jack, 1 = IntegratedDevice, 2 = BothIntegratedAndJack
+                // ConnectionType: 3 = ATAPI internal
+                if (!desc.IsConnected) continue;
+                if (desc.PortConnection == 1 || desc.ConnectionType == 3) continue;
+
+                string dedupeKey = (globalId ?? partName ?? adapter ?? "") + "#" + j + "#" + cFlow;
+                if (!seenJackIds.Add(dedupeKey)) continue;
+
+                jacks.Add(new {
+                    id = dedupeKey,
+                    flow = (cFlow == 0) ? "Capture" : "Render",
+                    endpointFlow = epFlow,
+                    name = partName ?? epName,
+                    adapter = adapter,
+                    instanceId = instId,
+                    connectionType = desc.ConnectionType,
+                    geoLocation = desc.GeoLocation,
+                    portConnection = desc.PortConnection,
+                    color = desc.Color
+                });
+            }
+        } catch {}
+    }
+
+    static void CollectJacksBfs(IMMDevice dev, string flow, string adapter, string epName, string instId, List<object> jacks, HashSet<string> seenJackIds) {
+        try {
+            Guid iidTopo = new Guid("2A07407E-6497-4A18-9787-32F79BD0D98F");
+            Guid iidJack = new Guid("4509F757-2D46-4637-8E62-CE7DB944F57B");
+
+            object topoObj;
+            if (dev.Activate(ref iidTopo, 23, IntPtr.Zero, out topoObj) != 0 || topoObj == null) return;
+
+            var visitedTopos = new HashSet<string>();
+            var queue = new Queue<IDeviceTopology>();
+            queue.Enqueue((IDeviceTopology)topoObj);
+
+            int hops = 0;
+            while (queue.Count > 0 && hops++ < 24) {
+                var topo = queue.Dequeue();
+                string topoId = null;
+                try { topo.GetDeviceId(out topoId); } catch {}
+                if (!string.IsNullOrEmpty(topoId) && !visitedTopos.Add(topoId)) continue;
+
+                int count = 0;
+                if (topo.GetConnectorCount(out count) != 0) continue;
+
+                for (int c = 0; c < count; c++) {
+                    IConnector conn;
+                    if (topo.GetConnector(c, out conn) != 0 || conn == null) continue;
+
+                    InspectConnector(conn, iidJack, flow, adapter, epName, instId, jacks, seenJackIds);
+
+                    try {
+                        IConnector nextConn;
+                        if (conn.GetConnectedTo(out nextConn) == 0 && nextConn != null) {
+                            var nextPart = nextConn as IPart;
+                            if (nextPart != null) {
+                                IDeviceTopology nextTopo;
+                                if (nextPart.GetTopologyObject(out nextTopo) == 0 && nextTopo != null) {
+                                    queue.Enqueue(nextTopo);
+                                }
+                            }
+                        }
+                    } catch {}
+                }
+            }
+        } catch {}
+    }
+
+    public static object QueryAudio() {
+        var endpoints = new List<object>();
+        var jacks = new List<object>();
+        var seenJackIds = new HashSet<string>();
+
+        try {
+            var enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+            for (int f = 0; f <= 1; f++) {
+                string flow = (f == 0) ? "Render" : "Capture";
+                IMMDeviceCollection col;
+                // State mask 1 = DEVICE_STATE_ACTIVE
+                if (enumerator.EnumAudioEndpoints(f, 1, out col) != 0 || col == null) continue;
+                int count;
+                if (col.GetCount(out count) != 0) continue;
+
+                for (int i = 0; i < count; i++) {
+                    IMMDevice dev;
+                    if (col.Item(i, out dev) != 0 || dev == null) continue;
+                    string id = null;
+                    dev.GetId(out id);
+                    int state = 1;
+                    dev.GetState(out state);
+
+                    string friendly = null;
+                    string desc = null;
+                    string adapter = null;
+                    string instId = null;
+                    int formFactor = 10;
+
+                    IPropertyStore store;
+                    if (dev.OpenPropertyStore(0, out store) == 0 && store != null) {
+                        friendly = ReadPropStr(store, PKEY_FriendlyName);
+                        desc = ReadPropStr(store, PKEY_DeviceDesc);
+                        adapter = ReadPropStr(store, PKEY_AdapterName);
+                        instId = ReadPropStr(store, PKEY_InstanceId);
+                        formFactor = ReadPropInt(store, PKEY_FormFactor, 10);
+                    }
+
+                    endpoints.Add(new {
+                        Id = id,
+                        Flow = flow,
+                        State = state,
+                        Name = friendly ?? desc ?? adapter ?? id,
+                        ShortName = desc ?? friendly,
+                        Adapter = adapter,
+                        InstanceId = instId,
+                        FormFactor = formFactor
+                    });
+
+                    CollectJacksBfs(dev, flow, adapter ?? friendly, friendly ?? desc, instId, jacks, seenJackIds);
+                }
+            }
+        } catch {}
+
+        return new {
+            endpoints = endpoints,
+            jacks = jacks
+        };
+    }
 }
+"@
+
+$compileErr = $null
+try { Add-Type -TypeDefinition $csharp -Language CSharp } catch { $compileErr = $_.Exception.Message }
 
 $pnpClasses = @('USB','HIDClass','Bluetooth','Camera','Image','Media','DiskDrive','Net','Monitor','Printer','Ports','AudioEndpoint')
-$pnp = Get-PnpDevice -PresentOnly | Where-Object {
-  $pnpClasses -contains $_.Class
-} | ForEach-Object {
-  $inst = $_.InstanceId
-  $removal = $null
-  $driverVer = $null
-  $isConnected = $null
-  if ($inst -match '^USB\\\\|^BTHENUM\\\\|^BTHLE\\\\') {
-    $rp = Get-PnpDeviceProperty -InstanceId $inst -KeyName 'DEVPKEY_Device_RemovalPolicy','DEVPKEY_Device_DriverVersion','DEVPKEY_Device_IsConnected'
-    foreach ($p in $rp) {
-      if ($p.KeyName -eq 'DEVPKEY_Device_RemovalPolicy') { $removal = $p.Data }
-      elseif ($p.KeyName -eq 'DEVPKEY_Device_DriverVersion') { $driverVer = $p.Data }
-      elseif ($p.KeyName -eq 'DEVPKEY_Device_IsConnected') { $isConnected = $p.Data }
-    }
-  }
-  [PSCustomObject]@{
-    InstanceId    = [string]$inst
-    FriendlyName  = [string]$_.FriendlyName
-    Manufacturer  = [string]$_.Manufacturer
-    Class         = [string]$_.Class
-    Service       = [string]$_.Service
-    Status        = [string]$_.Status
-    Problem       = [string]$_.Problem
-    RemovalPolicy = $removal
-    DriverVersion = [string]$driverVer
-    IsConnected   = $isConnected
-  }
-}
 
-[PSCustomObject]@{
-  audioEndpoints = @($audioEndpoints)
-  pnpDevices     = @($pnp)
-} | ConvertTo-Json -Depth 4 -Compress
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line -or $line -eq 'EXIT') { break }
+
+  $audioData = @{ endpoints = @(); jacks = @() }
+  if (-not $compileErr) {
+    try { $audioData = [CorestatWinUsbAudio]::QueryAudio() } catch {}
+  }
+
+  $pnp = @()
+  try {
+    $pnp = @(Get-CimInstance -ClassName Win32_PnPEntity -Filter "Present=TRUE" | Where-Object {
+      $pnpClasses -contains $_.PNPClass
+    } | ForEach-Object {
+      $inst = $_.DeviceID
+      $caps = $null
+      if ($inst -match '^USB\\\\') {
+        try {
+          $regPath = "HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\$inst"
+          $caps = (Get-ItemProperty -Path $regPath -Name Capabilities).Capabilities
+        } catch {}
+      }
+      [PSCustomObject]@{
+        InstanceId   = [string]$inst
+        FriendlyName = [string]$_.Name
+        Manufacturer = [string]$_.Manufacturer
+        Class        = [string]$_.PNPClass
+        Service      = [string]$_.Service
+        Status       = [string]$_.Status
+        Capabilities = $caps
+      }
+    })
+  } catch {}
+
+  $out = @{
+    audioEndpoints = @($audioData.endpoints)
+    audioJacks     = @($audioData.jacks)
+    pnpDevices     = @($pnp)
+    err            = $compileErr
+  } | ConvertTo-Json -Depth 5 -Compress
+
+  [Console]::Out.WriteLine($out)
+  [Console]::Out.Flush()
+}
 `;
 
 const WIN_FORM_FACTOR = {
@@ -1277,6 +1574,19 @@ const WIN_FORM_FACTOR = {
   8: "SPDIF",
   9: "HDMI/DP Audio",
   10: "Audio Device",
+};
+
+const WIN_JACK_CONN_TYPE = {
+  1: "3.5mm",
+  2: "1/4 inch",
+  4: "RCA",
+  5: "Optical",
+  6: "Digital",
+  7: "Analog",
+  8: "Multichannel DIN",
+  9: "XLR",
+  10: "RJ11",
+  11: "Combo Jack",
 };
 
 function parseWindowsSnapshot(rawJson = "") {
@@ -1299,6 +1609,12 @@ function parseWindowsSnapshot(rawJson = "") {
       ? [payload.audioEndpoints]
       : [];
 
+  const audioJacks = Array.isArray(payload?.audioJacks)
+    ? payload.audioJacks
+    : payload?.audioJacks
+      ? [payload.audioJacks]
+      : [];
+
   const pnpDevices = Array.isArray(payload?.pnpDevices)
     ? payload.pnpDevices
     : payload?.pnpDevices
@@ -1310,6 +1626,8 @@ function parseWindowsSnapshot(rawJson = "") {
   const audioPorts = [];
   const pnpBluetooth = [];
   const seenAudioNames = new Set();
+  let hasExternalHeadphoneEndpoint = false;
+  let hasExternalMicEndpoint = false;
 
   for (const ep of audioEndpoints) {
     const flow = String(ep.Flow || "").toLowerCase();
@@ -1318,6 +1636,7 @@ function parseWindowsSnapshot(rawJson = "") {
     const formLabel =
       WIN_FORM_FACTOR[formFactor] || (isInput ? "Audio input" : "Audio output");
     const rawName = clean(ep.Name, formLabel);
+    const shortName = clean(ep.ShortName, rawName);
     const adapter = clean(ep.Adapter, "Windows Audio");
     const inst = String(ep.InstanceId || "");
     const lowerAll = `${rawName} ${adapter} ${inst}`.toLowerCase();
@@ -1337,6 +1656,7 @@ function parseWindowsSnapshot(rawJson = "") {
       !isBluetooth &&
       !isUsb &&
       !isHdmi &&
+      !isHeadphone &&
       (formFactor === 1 || /\bspeaker\b/.test(lowerAll)) &&
       !/external/.test(lowerAll);
     const isInternalMic =
@@ -1383,12 +1703,20 @@ function parseWindowsSnapshot(rawJson = "") {
       type = "External Microphone";
     }
 
+    if (connection === "external" && isHeadphone && !isInput) {
+      hasExternalHeadphoneEndpoint = true;
+    }
+    if (connection === "external" && isInput) {
+      hasExternalMicEndpoint = true;
+    }
+
     const displayName =
       adapter && !rawName.toLowerCase().includes(adapter.toLowerCase())
         ? `${rawName} (${adapter})`
         : rawName;
 
     const { vendorId, productId } = parseVidPidFromInstanceId(inst);
+    seenAudioNames.add(norm(shortName));
     seenAudioNames.add(norm(rawName));
 
     audioPorts.push(
@@ -1423,6 +1751,79 @@ function parseWindowsSnapshot(rawJson = "") {
     );
   }
 
+  // Physical 3.5mm / external audio jacks detected via Core Audio IKsJackDescription
+  for (const jack of audioJacks) {
+    const flow = String(jack.flow || "").toLowerCase();
+    const isInput = flow === "capture";
+    const jackType = WIN_JACK_CONN_TYPE[Number(jack.connectionType)] || "3.5mm";
+    const adapter = clean(jack.adapter, "Audio Device");
+    const rawJackName = clean(jack.name, "");
+
+    if (
+      !isInput &&
+      hasExternalHeadphoneEndpoint &&
+      /3\.5mm|analog/i.test(jackType)
+    ) {
+      continue;
+    }
+    if (isInput && hasExternalMicEndpoint && /3\.5mm|analog/i.test(jackType)) {
+      continue;
+    }
+
+    const isHdmi = /hdmi|displayport|\bdp\b/i.test(`${rawJackName} ${adapter}`);
+    const isLine = /line[\s-]?in|line[\s-]?out|spdif|optical/i.test(
+      rawJackName,
+    );
+    let type = isInput ? "External Microphone" : "Headphones";
+    if (isHdmi) {
+      type = "HDMI/DP Audio";
+    } else if (isLine) {
+      type = isInput ? "Line Input" : "Line Output";
+    } else if (isInput && /headset/i.test(rawJackName)) {
+      type = "Headset Microphone";
+    }
+
+    const labelPart =
+      rawJackName && !/unknown/i.test(rawJackName)
+        ? rawJackName
+        : `${type} (${jackType})`;
+    const displayName =
+      adapter && !labelPart.toLowerCase().includes(adapter.toLowerCase())
+        ? `${labelPart} (${adapter})`
+        : labelPart;
+
+    const { vendorId, productId } = parseVidPidFromInstanceId(jack.instanceId);
+
+    audioPorts.push(
+      createDevice({
+        id: makeId("audio-jack-win", flow, jack.id || displayName),
+        name: displayName,
+        manufacturer: adapter,
+        vendor: adapter,
+        vendorId,
+        productId,
+        type,
+        category: "Audio",
+        connection: "external",
+        confidence: "high",
+        reason: `Windows IKsJackDescription reports jack plugged in (${jackType}, ${isInput ? "Input" : "Output"})`,
+        source: "Audio Port",
+        removable: true,
+        status: "connected",
+        details: {
+          model: `win-jack-${norm(jack.id || displayName)}`,
+          adapter,
+          jackType,
+          direction: isInput ? "Input" : "Output",
+          available: "yes",
+          headphone: !isInput && !isHdmi && !isLine,
+          microphone: isInput,
+          pluggedIn: true,
+        },
+      }),
+    );
+  }
+
   for (const item of pnpDevices) {
     const inst = String(item.InstanceId || "");
     const cls = String(item.Class || "");
@@ -1434,15 +1835,18 @@ function parseWindowsSnapshot(rawJson = "") {
     const vendor = resolveVendor(item.Manufacturer, vendorId);
     const isPresent = String(item.Status || "").toUpperCase() === "OK";
 
+    // CM_DEVCAP_REMOVABLE = 0x04 from HKLM\SYSTEM\CurrentControlSet\Enum\...\Capabilities
     let removable = null;
-    if (item.RemovalPolicy === 2 || item.RemovalPolicy === 3) removable = true;
-    else if (item.RemovalPolicy === 1) removable = false;
+    if (
+      item.Capabilities != null &&
+      Number.isFinite(Number(item.Capabilities))
+    ) {
+      removable = Boolean(Number(item.Capabilities) & 0x04);
+    }
 
     if (cls === "Bluetooth" && /^BTHENUM\\|^BTHLE\\/i.test(inst)) {
       if (/enumerator|protocol|transport|rfcomm|avrcp|service/i.test(name))
         continue;
-      const connected =
-        item.IsConnected === true || item.IsConnected === "True";
       pnpBluetooth.push(
         createDevice({
           id: makeId("bluetooth-win", inst),
@@ -1455,16 +1859,14 @@ function parseWindowsSnapshot(rawJson = "") {
           category: "Wireless",
           connection: "external",
           confidence: "high",
-          reason: `Windows Bluetooth PnP (${connected ? "connected" : "paired"})`,
+          reason: "Windows Bluetooth PnP device",
           source: "Bluetooth",
           removable: true,
           driver: item.Service ? [item.Service] : [],
-          status: connected ? "connected" : "paired",
+          status: isPresent ? "connected" : "paired",
           details: {
             instanceId: inst,
             class: cls,
-            driverVersion: clean(item.DriverVersion),
-            connected,
           },
         }),
       );
@@ -1547,7 +1949,6 @@ function parseWindowsSnapshot(rawJson = "") {
           bus: "USB",
           class: cls,
           instanceId: inst,
-          driverVersion: clean(item.DriverVersion),
         },
       });
 
@@ -1559,39 +1960,157 @@ function parseWindowsSnapshot(rawJson = "") {
   return { usbDevices, systemDevices, audioPorts, pnpBluetooth };
 }
 
-async function getWindowsSnapshot() {
-  if (!IS_WINDOWS) {
-    return {
-      usbDevices: [],
-      systemDevices: [],
-      audioPorts: [],
-      pnpBluetooth: [],
-    };
+let _winUsbWorker = null;
+let _winUsbBusy = false;
+let _winUsbCache = null;
+let _winUsbIdleTimer = null;
+
+function _stopWindowsUsbWorker() {
+  if (_winUsbIdleTimer) {
+    clearTimeout(_winUsbIdleTimer);
+    _winUsbIdleTimer = null;
   }
+  if (!_winUsbWorker) return;
+  const worker = _winUsbWorker;
+  _winUsbWorker = null;
   try {
-    const encoded = Buffer.from(WINDOWS_COLLECTOR_SCRIPT, "utf16le").toString(
-      "base64",
-    );
-    const stdout = await execCmd(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-EncodedCommand",
-        encoded,
-      ],
-      { timeout: 10000, maxBuffer: 12 * 1024 * 1024 },
-    );
-    return parseWindowsSnapshot(stdout);
+    if (worker.stdin && !worker.stdin.destroyed) {
+      worker.stdin.write("EXIT\n");
+      worker.stdin.end();
+    }
+  } catch {}
+  try {
+    worker.kill();
+  } catch {}
+}
+
+function _scheduleWindowsUsbIdleStop() {
+  if (_winUsbIdleTimer) clearTimeout(_winUsbIdleTimer);
+  _winUsbIdleTimer = setTimeout(() => {
+    if (!_winUsbBusy && !watcherState.active) {
+      _stopWindowsUsbWorker();
+    }
+  }, 60000);
+  if (typeof _winUsbIdleTimer.unref === "function") {
+    _winUsbIdleTimer.unref();
+  }
+}
+
+function _ensureWindowsUsbWorker() {
+  if (_winUsbWorker && !_winUsbWorker.killed) {
+    return _winUsbWorker;
+  }
+
+  const encoded = Buffer.from(WINDOWS_PERSISTENT_SCRIPT, "utf16le").toString(
+    "base64",
+  );
+  const worker = spawn(
+    "powershell.exe",
+    [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-EncodedCommand",
+      encoded,
+    ],
+    {
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "ignore"],
+    },
+  );
+
+  if (typeof worker.unref === "function") {
+    worker.unref();
+  }
+
+  worker._stdoutBuf = "";
+  worker._isWarm = false;
+  worker._pendingResolve = null;
+  worker._pendingReject = null;
+
+  worker.stdout.on("data", (chunk) => {
+    worker._stdoutBuf += chunk.toString("utf8");
+    let newlineIdx;
+    while ((newlineIdx = worker._stdoutBuf.indexOf("\n")) !== -1) {
+      const line = worker._stdoutBuf.slice(0, newlineIdx).trim();
+      worker._stdoutBuf = worker._stdoutBuf.slice(newlineIdx + 1);
+      if (line.startsWith("{") && worker._pendingResolve) {
+        worker._isWarm = true;
+        const resolve = worker._pendingResolve;
+        worker._pendingResolve = null;
+        worker._pendingReject = null;
+        resolve(line);
+      }
+    }
+  });
+
+  const handleExit = () => {
+    if (_winUsbWorker === worker) {
+      _winUsbWorker = null;
+    }
+    if (worker._pendingReject) {
+      const reject = worker._pendingReject;
+      worker._pendingResolve = null;
+      worker._pendingReject = null;
+      reject(new Error("PowerShell USB/Audio worker exited"));
+    }
+  };
+
+  worker.on("error", handleExit);
+  worker.on("exit", handleExit);
+
+  _winUsbWorker = worker;
+  return worker;
+}
+
+async function getWindowsSnapshot() {
+  const empty = {
+    usbDevices: [],
+    systemDevices: [],
+    audioPorts: [],
+    pnpBluetooth: [],
+  };
+  if (!IS_WINDOWS) return empty;
+
+  if (_winUsbBusy && _winUsbCache) {
+    return _winUsbCache;
+  }
+
+  _winUsbBusy = true;
+  try {
+    const worker = _ensureWindowsUsbWorker();
+    const timeoutMs = worker._isWarm ? 5000 : 12000;
+
+    const stdout = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        worker._pendingResolve = null;
+        worker._pendingReject = null;
+        _stopWindowsUsbWorker();
+        reject(new Error("PowerShell USB/Audio worker timeout"));
+      }, timeoutMs);
+
+      worker._pendingResolve = (line) => {
+        clearTimeout(timer);
+        resolve(line);
+      };
+      worker._pendingReject = (err) => {
+        clearTimeout(timer);
+        reject(err);
+      };
+
+      worker.stdin.write("1\n");
+    });
+
+    const parsed = parseWindowsSnapshot(stdout);
+    _winUsbCache = parsed;
+    _scheduleWindowsUsbIdleStop();
+    return parsed;
   } catch {
-    return {
-      usbDevices: [],
-      systemDevices: [],
-      audioPorts: [],
-      pnpBluetooth: [],
-    };
+    return _winUsbCache || empty;
+  } finally {
+    _winUsbBusy = false;
   }
 }
 
@@ -2481,11 +3000,68 @@ function startDeviceWatcher(onChange, options = {}) {
       const psWatch = `
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$watchCs = @"
+using System;
+using System.Runtime.InteropServices;
+
+public class CorestatAudioNotify {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROPERTYKEY { public Guid fmtid; public uint pid; }
+
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    class MMDeviceEnumeratorCom {}
+
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDeviceEnumerator {
+        int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IntPtr ppDevices);
+        int GetDefaultAudioEndpoint(int dataFlow, int role, out IntPtr ppEndpoint);
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string pwstrId, out IntPtr ppDevice);
+        int RegisterEndpointNotificationCallback(IMMNotificationClient pClient);
+        int UnregisterEndpointNotificationCallback(IMMNotificationClient pClient);
+    }
+
+    [ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IMMNotificationClient {
+        void OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, int dwNewState);
+        void OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+        void OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId);
+        void OnDefaultDeviceChanged(int flow, int role, [MarshalAs(UnmanagedType.LPWStr)] string pwstrDefaultDeviceId);
+        void OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, PROPERTYKEY key);
+    }
+
+    [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+    public class Client : IMMNotificationClient {
+        public void OnDeviceStateChanged(string id, int state) { Console.Out.WriteLine("CHANGE:AUDIO_STATE"); Console.Out.Flush(); }
+        public void OnDeviceAdded(string id) { Console.Out.WriteLine("CHANGE:AUDIO_ADD"); Console.Out.Flush(); }
+        public void OnDeviceRemoved(string id) { Console.Out.WriteLine("CHANGE:AUDIO_REMOVE"); Console.Out.Flush(); }
+        public void OnDefaultDeviceChanged(int flow, int role, string id) { Console.Out.WriteLine("CHANGE:AUDIO_DEFAULT"); Console.Out.Flush(); }
+        public void OnPropertyValueChanged(string id, PROPERTYKEY key) { Console.Out.WriteLine("CHANGE:AUDIO_PROP"); Console.Out.Flush(); }
+    }
+
+    static IMMDeviceEnumerator _enum;
+    static Client _client;
+
+    public static void Start() {
+        try {
+            _enum = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+            _client = new Client();
+            _enum.RegisterEndpointNotificationCallback(_client);
+        } catch {}
+    }
+}
+"@
+try {
+  Add-Type -TypeDefinition $watchCs -Language CSharp
+  [CorestatAudioNotify]::Start()
+} catch {}
+
 Register-WmiEvent -Class Win32_DeviceChangeEvent -SourceIdentifier 'CorestatDevChange' | Out-Null
 while ($true) {
   $evt = Wait-Event -SourceIdentifier 'CorestatDevChange' -Timeout 15
   if ($evt) {
-    Write-Output ('CHANGE:' + $evt.SourceEventArgs.NewEvent.EventType)
+    [Console]::Out.WriteLine('CHANGE:' + $evt.SourceEventArgs.NewEvent.EventType)
+    [Console]::Out.Flush()
     Remove-Event -EventIdentifier $evt.EventIdentifier -ErrorAction SilentlyContinue
   }
 }
@@ -2494,6 +3070,7 @@ while ($true) {
       spawnWatcherProcess(
         "powershell.exe",
         [
+          "-NoLogo",
           "-NoProfile",
           "-NonInteractive",
           "-ExecutionPolicy",
@@ -2502,7 +3079,7 @@ while ($true) {
           encoded,
         ],
         (line) => {
-          if (line.startsWith("CHANGE:")) scheduleRefresh(300);
+          if (line.startsWith("CHANGE:")) scheduleRefresh(250);
         },
       );
     }
@@ -2541,6 +3118,7 @@ function stopDeviceWatcher() {
     } catch {}
   }
   watcherState.processes = [];
+  _stopWindowsUsbWorker();
 }
 
 module.exports = {
