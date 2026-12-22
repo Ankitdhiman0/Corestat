@@ -459,7 +459,11 @@ function Overview() {
 
           <p className="truncate font-mono text-[11px] text-fg">
             {device.operatingSystem || "--"}
-            {device.release ? ` · ${device.release}` : ""}
+            {device.release && device.release.toLowerCase() !== "unknown"
+              ? ` · ${device.release}`
+              : device.platform === "linux" && device.kernel
+                ? ` · Kernel ${device.kernel}`
+                : ""}
           </p>
         </div>
 

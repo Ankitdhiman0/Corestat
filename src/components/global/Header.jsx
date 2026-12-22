@@ -31,7 +31,9 @@ const pageDescriptions = {
 const getPlatformName = (platform) => {
   const platforms = {
     win32: "Windows",
+    windows: "Windows",
     linux: "Linux",
+    darwin: "macOS",
   };
 
   return platforms[platform?.toLowerCase()] || "Unknown OS";
@@ -67,7 +69,45 @@ const formatOSName = (osInfo) => {
     );
   }
 
+  if (platform === "darwin") {
+    return osInfo.distro || "macOS";
+  }
+
   return osInfo.distro || "Unknown OS";
+};
+
+// Normalize unavailable OS release values
+const getOSRelease = (osInfo) => {
+  const release = osInfo?.release?.trim();
+
+  if (!release || release.toLowerCase() === "unknown") {
+    return "";
+  }
+
+  return release;
+};
+
+// Get OS version information
+const getOSVersion = (osInfo) => {
+  if (!osInfo) return "";
+
+  const platform = osInfo.platform?.toLowerCase();
+  const release = getOSRelease(osInfo);
+  const codename = osInfo.codename?.trim();
+  const kernel = osInfo.kernel?.trim();
+  const build = osInfo.build?.trim();
+
+  if (platform === "linux") {
+    return [
+      release || (build && build !== "rolling" ? build : null),
+      codename || null,
+      kernel ? `Kernel ${kernel}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  return [release, build || null].filter(Boolean).join(" · ");
 };
 
 // Window controls
@@ -182,6 +222,7 @@ function Header() {
   const platform = getPlatformName(osInfo?.platform);
   const distro = formatOSName(osInfo);
   const architecture = getArchitectureName(osInfo?.arch);
+  const osVersion = getOSVersion(osInfo);
 
   return (
     <header className="app-header flex min-h-19 shrink-0 items-center justify-between gap-4 border-b border-line px-7 py-3">
@@ -201,10 +242,10 @@ function Header() {
 
             <span>{distro}</span>
 
-            {osInfo?.release && (
+            {osVersion && (
               <>
                 <span className="text-subtle">·</span>
-                <span>{osInfo.release}</span>
+                <span title={osVersion}>{osVersion}</span>
               </>
             )}
 

@@ -41,25 +41,26 @@ function SideBar() {
       darwin: "macOS",
     }[platform] || "System";
 
-  // Format operating system name
+  // Format distribution name
   const formatDistro = (distro) => {
     if (!distro) return platformLabel;
 
-    const name = distro
+    return distro
       .replace(/^Microsoft\s+/i, "")
-      .replace(/LinuxMint/i, "Linux Mint")
-      .replace(/Ubuntu/i, "Ubuntu")
-      .replace(/Debian/i, "Debian")
-      .replace(/Fedora/i, "Fedora")
-      .replace(/Arch Linux/i, "Arch Linux");
-
-    return name;
+      .replace(/LinuxMint/i, "Linux Mint");
   };
 
   const distro = formatDistro(osInfo?.distro);
 
-  const release = osInfo?.release || "";
+  // OS information
+  const release =
+    osInfo?.release && osInfo.release.toLowerCase() !== "unknown"
+      ? osInfo.release
+      : "";
+
   const codename = osInfo?.codename || "";
+  const kernel = osInfo?.kernel || "";
+  const build = osInfo?.build || "";
   const hostname = osInfo?.hostname || "Workstation";
 
   // Architecture
@@ -77,12 +78,21 @@ function SideBar() {
     "—";
 
   // OS version display
-  const osVersion = [
-    release,
-    platform === "linux" && codename ? codename : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const osVersion =
+    platform === "linux"
+      ? [
+          release || (build && build !== "rolling" ? build : null),
+          codename || null,
+          kernel ? `Kernel ${kernel}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Version unavailable"
+      : [release, build].filter(Boolean).join(" · ") || "Version unavailable";
+
+  // Footer version label
+  const footerVersion =
+    release ||
+    (platform === "linux" && build === "rolling" ? "Rolling" : build);
 
   return (
     <aside className="flex h-full w-54 shrink-0 flex-col border-r border-white/[0.07] px-3 py-4">
@@ -164,7 +174,7 @@ function SideBar() {
 
               <p className="mt-0.5 truncate text-[10px] text-gray-500">
                 {distro}
-                {release && ` ${release}`}
+                {footerVersion ? ` · ${footerVersion}` : ""}
               </p>
             </div>
           </div>
@@ -189,20 +199,18 @@ function SideBar() {
               </span>
             </div>
 
-            {osVersion && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="shrink-0 text-[9px] font-medium uppercase tracking-[0.12em] text-gray-600">
-                  Version
-                </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="shrink-0 text-[9px] font-medium uppercase tracking-[0.12em] text-gray-600">
+                Version
+              </span>
 
-                <span
-                  title={osVersion}
-                  className="truncate text-right font-mono text-[9px] text-gray-500"
-                >
-                  {osVersion}
-                </span>
-              </div>
-            )}
+              <span
+                title={osVersion}
+                className="truncate text-right font-mono text-[9px] text-gray-500"
+              >
+                {osVersion}
+              </span>
+            </div>
           </div>
         </div>
       </div>
