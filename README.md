@@ -31,11 +31,11 @@ Corestat gives you a unified view of your machine's hardware and live performanc
 
 All packages are available on the official GitHub release page.
 
-| Platform                                      | Package   | Download                                                                           |
-| --------------------------------------------- | --------- | ---------------------------------------------------------------------------------- |
-| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0) |
-| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0)   |
-| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0)   |
+| Platform                                      | Package   | Download                                                                |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------------- |
+| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases) |
+| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases)   |
+| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases)   |
 
 [View All Releases](https://github.com/Ankitdhiman0/Corestat/releases)
 
@@ -45,7 +45,7 @@ All packages are available on the official GitHub release page.
 
 ### Windows
 
-1. Open the [v1.1.0 release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+1. Open the [v1.1.0 release page](https://github.com/Ankitdhiman0/Corestat/releases).
 2. Download `corestat-1.1.0-setup.exe`.
 3. Run the installer and follow the setup wizard.
 
@@ -60,7 +60,7 @@ You can verify the integrity of the downloaded file using its SHA-256 checksum b
 
 ### Linux — Debian / Ubuntu / Linux Mint
 
-1. Download `corestat-1.1.0-amd64.deb` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+1. Download `corestat-1.1.0-amd64.deb` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases).
 2. Open a terminal in the download directory.
 3. Install using:
 
@@ -70,7 +70,7 @@ sudo apt install ./corestat-1.1.0-amd64.deb
 
 ### Linux — Arch Linux
 
-1. Download `corestat-1.1.0-x64.pacman` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+1. Download `corestat-1.1.0-x64.pacman` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases).
 2. Open a terminal in the download directory.
 3. Install using:
 
