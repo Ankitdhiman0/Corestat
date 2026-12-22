@@ -29,11 +29,11 @@ Corestat gives you a unified view of your machine's hardware and live performanc
 
 ### Latest Release — v1.1.0
 
-| Platform                                      | Package   | Download                                                                                                         |
-| --------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
-| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.1.0/corestat-1.1.0-setup.exe) |
-| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.1.0/corestat-1.1.0-amd64.deb)   |
-| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download/v1.1.0/corestat-1.1.0-x64.pacman)  |
+| Platform                                      | Package   | Download                                                                        |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------- |
+| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/download |
+| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download   |
+| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download   |
 
 All previous versions and release notes are available on the [GitHub Releases](https://github.com/Ankitdhiman0/Corestat/releases) page.
 
