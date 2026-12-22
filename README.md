@@ -29,13 +29,15 @@ Corestat gives you a unified view of your machine's hardware and live performanc
 
 ### Latest Release — v1.1.0
 
-| Platform                                      | Package   | Download                                                                        |
-| --------------------------------------------- | --------- | ------------------------------------------------------------------------------- |
-| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/download |
-| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download   |
-| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/download   |
+All packages are available on the official GitHub release page.
 
-All previous versions and release notes are available on the [GitHub Releases](https://github.com/Ankitdhiman0/Corestat/releases) page.
+| Platform                                      | Package   | Download                                                                           |
+| --------------------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| Windows (64-bit)                              | `.exe`    | [Download Installer](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0) |
+| Linux — Debian / Ubuntu / Linux Mint (64-bit) | `.deb`    | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0)   |
+| Linux — Arch Linux (64-bit)                   | `.pacman` | [Download Package](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0)   |
+
+[View All Releases](https://github.com/Ankitdhiman0/Corestat/releases)
 
 ---
 
@@ -43,21 +45,24 @@ All previous versions and release notes are available on the [GitHub Releases](h
 
 ### Windows
 
-1. Download `corestat-1.1.0-setup.exe` from the table above.
-2. Run the installer and follow the setup wizard.
+1. Open the [v1.1.0 release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+2. Download `corestat-1.1.0-setup.exe`.
+3. Run the installer and follow the setup wizard.
 
-> **Note on Windows SmartScreen / Microsoft Edge Warnings**
->
-> Corestat is an independent open-source project and its Windows installer is currently unsigned. Because new releases start with low download reputation, Edge or Windows Defender SmartScreen may show a warning:
->
-> - **Microsoft Edge:** Hover over the blocked download → click `...` → Keep → Show more → Keep anyway.
-> - **Windows SmartScreen:** Click More info → Run anyway.
->
-> You can verify the integrity of the downloaded file using its SHA-256 checksum below before running it.
+**Note on Windows SmartScreen / Microsoft Edge Warnings**
+
+Corestat is an independent open-source project and its Windows installer is currently unsigned. Because new releases start with low download reputation, Edge or Windows Defender SmartScreen may show a warning:
+
+- **Microsoft Edge:** Hover over the blocked download → click `...` → Keep → Show more → Keep anyway.
+- **Windows SmartScreen:** Click More info → Run anyway.
+
+You can verify the integrity of the downloaded file using its SHA-256 checksum below before running it.
 
 ### Linux — Debian / Ubuntu / Linux Mint
 
-Download `corestat-1.1.0-amd64.deb` and install it using:
+1. Download `corestat-1.1.0-amd64.deb` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+2. Open a terminal in the download directory.
+3. Install using:
 
 ```bash
 sudo apt install ./corestat-1.1.0-amd64.deb
@@ -65,7 +70,9 @@ sudo apt install ./corestat-1.1.0-amd64.deb
 
 ### Linux — Arch Linux
 
-Download `corestat-1.1.0-x64.pacman` and install it using:
+1. Download `corestat-1.1.0-x64.pacman` from the [GitHub release page](https://github.com/Ankitdhiman0/Corestat/releases/tag/v1.1.0).
+2. Open a terminal in the download directory.
+3. Install using:
 
 ```bash
 sudo pacman -U ./corestat-1.1.0-x64.pacman
@@ -75,7 +82,7 @@ sudo pacman -U ./corestat-1.1.0-x64.pacman
 
 ## Checksums (SHA-256)
 
-Verify your download against the official SHA-256 checksums before installation.
+Verify your downloaded files against the official SHA-256 checksums before installation.
 
 | File                        | SHA-256                                                            |
 | --------------------------- | ------------------------------------------------------------------ |
@@ -213,7 +220,9 @@ corestat/
 
 ## Contributing
 
-Contributions, bug reports, and feature suggestions are always welcome. Feel free to open an [issue](https://github.com/Ankitdhiman0/Corestat/issues) or submit a pull request.
+Contributions, bug reports, and feature suggestions are always welcome.
+
+Feel free to open an [issue](https://github.com/Ankitdhiman0/Corestat/issues) or submit a pull request.
 
 ---
 
