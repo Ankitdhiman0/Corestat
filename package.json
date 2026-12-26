@@ -59,6 +59,7 @@
   "build": {
     "appId": "com.corestat.app",
     "productName": "Corestat",
+    "companyName": "Ankit Dhiamn",
     "copyright": "Copyright © 2026 Ankit Dhiman",
     "directories": {
       "output": "release",
