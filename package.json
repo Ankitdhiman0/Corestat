@@ -17,7 +17,8 @@
     "build": "vite build",
     "start": "electron .",
     "dist:linux": "npm run build && electron-builder --linux deb",
-    "dist:windows": "npm run build && electron-builder --win nsis"
+    "dist:windows": "npm run build && electron-builder --win nsis",
+    "dist:store": "npm run build && electron-builder --win appx --x64"
   },
   "keywords": [
     "corestat",
@@ -59,7 +60,6 @@
   "build": {
     "appId": "com.corestat.app",
     "productName": "Corestat",
-    "companyName": "Ankit Dhiamn",
     "copyright": "Copyright © 2026 Ankit Dhiman",
     "directories": {
       "output": "release",
@@ -70,6 +70,9 @@
       "electron/**/*",
       "package.json"
     ],
+    "toolsets": {
+      "winCodeSign": "1.1.0"
+    },
     "linux": {
       "target": [
         "deb",
@@ -104,6 +107,19 @@
       "icon": "electron/assets/icons/icon.ico",
       "artifactName": "corestat-${version}-setup.${ext}",
       "requestedExecutionLevel": "asInvoker"
+    },
+    "appx": {
+      "applicationId": "Corestat",
+      "identityName": "Ankitt.Corestat",
+      "publisher": "CN=6D236C94-54A5-4292-B4DE-B8CD3841AA3B",
+      "publisherDisplayName": "Ankitt",
+      "displayName": "Corestat",
+      "languages": [
+        "en-US"
+      ],
+      "backgroundColor": "#15171A",
+      "showNameOnTiles": false,
+      "artifactName": "Corestat-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
