@@ -1,26 +1,20 @@
-const WEB3FORMS_URL = "https://api.web3forms.com/submit";
+const EMAIL_API_URL = import.meta.env.VITE_WORKER_EMAIL_API_URL;
 
 export const submitForm = async (formData) => {
   try {
-    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
-
-    if (!accessKey) {
+    if (!EMAIL_API_URL) {
       throw new Error("Support service is not configured.");
     }
 
     const payload = {
-      access_key: accessKey,
-      from_name: "Corestat Support",
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      replyto: formData.email.trim(),
-      subject: `[Corestat] ${formData.category} - ${formData.subject.trim()}`,
-      message: formData.message.trim(),
-      category: formData.category,
-      botcheck: "",
+      name: String(formData?.name || "").trim(),
+      email: String(formData?.email || "").trim(),
+      category: String(formData?.category || "").trim(),
+      subject: String(formData?.subject || "").trim(),
+      message: String(formData?.message || "").trim(),
     };
 
-    const response = await fetch(WEB3FORMS_URL, {
+    const response = await fetch(EMAIL_API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -39,11 +33,9 @@ export const submitForm = async (formData) => {
 
     return {
       success: true,
-      message: "Your message has been sent successfully!",
+      message: result.message || "Your message has been sent successfully!",
     };
   } catch (error) {
-    console.error("Corestat Support Error:", error);
-
     return {
       success: false,
       message: error.message || "Something went wrong. Please try again later.",

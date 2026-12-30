@@ -14,7 +14,7 @@ Corestat gives you a unified view of your machine's hardware and live performanc
 
 - **System Overview** — At-a-glance hardware summary, OS details, and real-time resource utilization.
 - **Hardware Inspection** — Detailed breakdown of CPU, memory, storage disks, GPU, displays, battery health, audio devices, USB peripherals, and thermal/hardware sensors.
-- **Live Process & Network Monitoring** — Inspect running processes with per-process CPU and memory usage, search, sorting, filtering, process termination, and live network interface statistics.
+- **Live Process & Network Monitoring** — Inspect running processes with per-process CPU and memory usage, search, sorting, filtering, and live network interface statistics.
 - **Modern Desktop UI** — Dark-themed, sidebar-driven interface with interactive charts, smooth navigation, and responsive layouts.
 
 ---
@@ -51,12 +51,12 @@ All packages are available on the official GitHub release page.
 
 **Note on Windows SmartScreen / Microsoft Edge Warnings**
 
-Corestat is an independent open-source project and its Windows installer is currently unsigned. Because new releases start with low download reputation, Edge or Windows Defender SmartScreen may show a warning:
+Corestat is an independent open-source project and its Windows `.exe` installer is currently unsigned. Because new releases start with low download reputation, Edge or Windows Defender SmartScreen may show a warning:
 
 - **Microsoft Edge:** Hover over the blocked download → click `...` → Keep → Show more → Keep anyway.
 - **Windows SmartScreen:** Click More info → Run anyway.
 
-You can verify the integrity of the downloaded file using its SHA-256 checksum below before running it.
+Once published, you can verify the integrity of the downloaded file using its SHA-256 checksum below before running it.
 
 ### Linux — Debian / Ubuntu / Linux Mint
 
@@ -84,11 +84,13 @@ sudo pacman -U ./corestat-1.1.0-x64.pacman
 
 Verify your downloaded files against the official SHA-256 checksums before installation.
 
-| File                        | SHA-256                                                            |
-| --------------------------- | ------------------------------------------------------------------ |
-| `corestat-1.1.0-setup.exe`  | `2a4be27fdf77763e533ea0e0b053744deeb4710e8176cd1432c074a208583152` |
-| `corestat-1.1.0-amd64.deb`  | `e99204fdb5796fe3298faaf87f9758b87c8c7c7b9977d4ca46c9a7b3e55f3f84` |
-| `corestat-1.1.0-x64.pacman` | `a9a5e287912f0852bda1411cc8aaf395ccbfc337123f30619e41623acc71819c` |
+<!-- Add SHA-256 checksums after building and testing release packages -->
+
+| File                        | SHA-256 |
+| --------------------------- | ------- |
+| `corestat-1.1.0-setup.exe`  | `—`     |
+| `corestat-1.1.0-amd64.deb`  | `—`     |
+| `corestat-1.1.0-x64.pacman` | `—`     |
 
 **Windows (Command Prompt):**
 
@@ -137,6 +139,7 @@ _Note: Available hardware metrics and sensor readings depend on OS permissions a
 | Motion             | GSAP, Lenis                              |
 | System Telemetry   | `systeminformation`                      |
 | IPC Architecture   | Electron IPC, Sandboxed Preload Bridge   |
+| Support Backend    | Cloudflare Workers, Resend               |
 
 ---
 
@@ -149,6 +152,61 @@ Corestat is built following Electron security best practices:
 - **Sandboxed Renderer** with strictly scoped APIs exposed via `contextBridge`.
 - **Navigation & Link Hardening** restricting in-app navigation and safely routing external `https:` / `http:` links to the system browser.
 - **Content Security Policy (CSP)** enforced on the renderer.
+- **Serverless Support Relay** keeping email API keys (`RESEND_API_KEY`) and destination addresses strictly inside Cloudflare Workers rather than bundling credentials in the desktop app.
+
+---
+
+## Support Email Worker (`corestat-email-worker`)
+
+The in-app **Support** page does not bundle any email provider API keys in the Electron binary. Instead, requests are handled by a dedicated **Cloudflare Worker** (`corestat-email-worker/`) backed by **Resend**.
+
+### How It Works
+
+```text
+Support Page (React) ──POST /api/email──► Cloudflare Worker ──HTTPS──► Resend API ──► Support Inbox
+  (src/utils/email.js)                     (src/index.js)             (RESEND_API_KEY)
+```
+
+1. **Client Request (`src/utils/email.js`)** — Submits `{ name, email, category, subject, message }` as JSON to `VITE_WORKER_EMAIL_API_URL`.
+2. **Validation & Hardening (`corestat-email-worker/src/index.js`)** — Handles CORS preflight, enforces `POST /api/email`, verifies `application/json`, caps payload size (`15 KB`), and validates/sanitizes all fields and email formatting.
+3. **Templating (`corestat-email-worker/src/emailTemplate.js`)** — Escapes all user inputs to prevent HTML injection and builds an HTML + plain-text email with IST timestamp and reply metadata.
+4. **Delivery** — Calls `https://api.resend.com/emails` using server-side `env.RESEND_API_KEY`, hardcoded `env.RESEND_FROM` / `env.SUPPORT_TO`, and sets `reply_to` to the user's email address.
+
+### Worker Configuration
+
+Inside `corestat-email-worker/`, configure the following environment variables and secrets:
+
+| Name             | Type     | Description                                                                  |
+| ---------------- | -------- | ---------------------------------------------------------------------------- |
+| `RESEND_API_KEY` | Secret   | Your Resend API key (`re_...`), stored encrypted via Wrangler or Dashboard.  |
+| `RESEND_FROM`    | Variable | Verified sender (e.g. `Corestat Support <onboarding@resend.dev>` or domain). |
+| `SUPPORT_TO`     | Variable | Destination inbox email address where support messages are delivered.        |
+
+For local Worker testing, create `corestat-email-worker/.dev.vars` (gitignored):
+
+```env
+RESEND_API_KEY=re_your_api_key
+RESEND_FROM=Corestat Support <onboarding@resend.dev>
+SUPPORT_TO=your-email@example.com
+```
+
+### Worker Local Development & Deployment
+
+```bash
+cd corestat-email-worker
+npm install
+
+# Run locally (http://127.0.0.1:8787/api/email)
+npx wrangler dev
+
+# Set production secret on Cloudflare
+npx wrangler secret put RESEND_API_KEY
+
+# Deploy Worker
+npx wrangler deploy --keep-vars
+```
+
+_(Use `--keep-vars` if `RESEND_FROM` and `SUPPORT_TO` are configured in the Cloudflare Dashboard rather than `wrangler.toml`.)_
 
 ---
 
@@ -166,8 +224,21 @@ Corestat is built following Electron security best practices:
 git clone https://github.com/Ankitdhiman0/Corestat.git
 cd Corestat
 npm install
+```
+
+_(Optional)_ To connect the Support contact form to your Worker locally, create a `.env` file in the project root (or copy `.env.example`):
+
+```env
+VITE_WORKER_EMAIL_API_URL=https://your-worker.workers.dev/api/email
+```
+
+Start the desktop app in development mode:
+
+```bash
 npm run dev
 ```
+
+_(For CI/CD builds, set `VITE_WORKER_EMAIL_API_URL` as a GitHub Actions Repository Secret so Vite injects the Worker endpoint at build time.)_
 
 ---
 
@@ -175,45 +246,60 @@ npm run dev
 
 ```text
 corestat/
+├── corestat-email-worker/
+│   ├── src/
+│   │   ├── emailTemplate.js
+│   │   └── index.js
+│   ├── package.json
+│   ├── package-lock.json
+│   └── wrangler.toml
 ├── electron/
 │   ├── assets/
+│   │   ├── appx/
+│   │   ├── icons/
+│   │   └── images/
 │   ├── ipc/
 │   │   ├── system.ipc.js
 │   │   └── window.ipc.js
-│   ├── services/
-│   │   ├── audio.service.js
-│   │   ├── battery.service.js
-│   │   ├── cpu.service.js
-│   │   ├── disk.service.js
-│   │   ├── display.service.js
-│   │   ├── gpu.service.js
-│   │   ├── hardware.service.js
-│   │   ├── memory.service.js
-│   │   ├── monitoring.service.js
-│   │   ├── network.service.js
-│   │   ├── os.service.js
-│   │   ├── process.service.js
-│   │   ├── sensor.service.js
-│   │   ├── system.service.js
-│   │   ├── usb.service.js
-│   │   └── window.service.js
 │   ├── main.js
-│   └── preload.js
+│   ├── preload.js
+│   └── services/
+│       ├── audio.service.js
+│       ├── battery.service.js
+│       ├── cpu.service.js
+│       ├── disk.service.js
+│       ├── display.service.js
+│       ├── gpu.service.js
+│       ├── hardware.service.js
+│       ├── memory.service.js
+│       ├── monitoring.service.js
+│       ├── network.service.js
+│       ├── os.service.js
+│       ├── process.service.js
+│       ├── sensor.service.js
+│       ├── system.service.js
+│       ├── usb.service.js
+│       └── window.service.js
 ├── public/
 ├── src/
 │   ├── components/
 │   ├── config/
 │   ├── hooks/
 │   ├── layouts/
+│   ├── LogoFile/
 │   ├── pages/
 │   ├── utils/
+│   │   └── email.js
 │   ├── App.jsx
 │   ├── index.css
 │   └── main.jsx
 ├── index.html
+├── LICENSE
 ├── package.json
-├── vite.config.mjs
-└── README.md
+├── package-lock.json
+├── Privacy.md
+├── README.md
+└── vite.config.mjs
 ```
 
 ---
