@@ -86,11 +86,11 @@ Verify your downloaded files against the official SHA-256 checksums before insta
 
 <!-- Add SHA-256 checksums after building and testing release packages -->
 
-| File                        | SHA-256 |
-| --------------------------- | ------- |
-| `corestat-1.1.0-setup.exe`  | `—`     |
-| `corestat-1.1.0-amd64.deb`  | `—`     |
-| `corestat-1.1.0-x64.pacman` | `—`     |
+| File                        | SHA-256                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| `corestat-1.1.0-setup.exe`  | `e1a11834a112ad7a7e29c972d322725a548cd7d99c02253943a8c8345713dd90` |
+| `corestat-1.1.0-amd64.deb`  | `8e745be9fa73a962d0589b86a1fa73208a54b1915eee22058d6757809f8e31ad` |
+| `corestat-1.1.0-x64.pacman` | `42265ed48c12d880ada0be09a84b86c18f24411e82bbfe8cf4d944aa771cd6d4` |
 
 **Windows (Command Prompt):**
 
