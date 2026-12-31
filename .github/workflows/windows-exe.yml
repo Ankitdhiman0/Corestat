@@ -1,0 +1,63 @@
+name: Corestat Windows EXE Build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26.15.1"
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Windows Installer (EXE)
+        run: npm run dist:windows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_WORKER_EMAIL_API_URL: ${{ secrets.VITE_WORKER_EMAIL_API_URL }}
+
+      - name: Verify Installer & Compute SHA-256
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "release/*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+
+          if (-not $exe) {
+            Write-Error "No setup EXE was generated in release/."
+            exit 1
+          }
+
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          $sizeMB = [math]::Round($exe.Length / 1MB, 2)
+
+          Write-Host "Generated: $($exe.FullName) ($sizeMB MB)"
+          Write-Host "SHA-256:   $hash"
+
+          @(
+            "### Windows Installer Build"
+            "- **File:** $($exe.Name)"
+            "- **Size:** $sizeMB MB"
+            "- **SHA-256:** $hash"
+          ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: Corestat-Windows-EXE
+          path: release/*-setup.exe
+          retention-days: 30
+          if-no-files-found: error

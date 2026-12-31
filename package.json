@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "description": "Corestat - Cross-platform system information and resource monitoring application",
   "main": "electron/main.js",
+  "desktopName": "corestat.desktop",
   "homepage": "https://github.com/Ankitdhiman0/Corestat",
   "repository": {
     "type": "git",
@@ -17,6 +18,7 @@
     "build": "vite build",
     "start": "electron .",
     "dist:linux": "npm run build && electron-builder --linux deb",
+    "dist:pacman": "npm run build && electron-builder --linux pacman",
     "dist:windows": "npm run build && electron-builder --win nsis",
     "dist:store": "npm run build && electron-builder --win appx --x64"
   },
@@ -81,9 +83,12 @@
       ],
       "category": "System",
       "icon": "electron/assets/icons/linux",
+      "syncDesktopName": true,
       "artifactName": "corestat-${version}-${arch}.${ext}"
     },
     "pacman": {
+      "packageCategory": "System",
+      "compression": "xz",
       "depends": [
         "c-ares",
         "ffmpeg",
